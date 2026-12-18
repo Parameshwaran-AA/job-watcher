@@ -1,5 +1,8 @@
 # How to use job-watcher
 
+Use [SETUP.md](SETUP.md) for the Mac background service and discovery feeds.
+This guide covers the original scored watchlist.
+
 Everything from an empty folder to a working job radar, in order.
 
 ---
@@ -509,32 +512,19 @@ Everything so far was manual. Now make it run itself.
 
 | Trigger | Sweeps |
 |---|---|
-| Every hour at :05 | tier 1 |
-| 02:20, 08:20, 14:20, 20:20 UTC | tiers 1 and 2 |
-| 03:40 UTC daily | everything |
+| Weekdays from 08:17 through 19:17 Pacific, hourly | Tier 1 |
+| 08:17 and 14:17 Pacific | Add tier 2 |
+| 08:17 Pacific | Add tier 3 |
+| 08:17, 11:17, 14:17 and 17:17 Pacific | Additional discovery boards |
 
-You can also hit **Run workflow** manually from the Actions tab any time.
-
-**Two things to know.** Public repo means unlimited Actions minutes but your
-config is visible to the world — keep the Telegram token in secrets, never in
-`config.toml`. And GitHub delays scheduled runs by 10–30 minutes under load and
-never tells you when one fails, which is why the workflow has a heartbeat job
-that messages you on failure. Don't remove it. A silently dead sweep is how
-these projects end.
+Manual collection also respects the weekday window. Scheduled runs may be delayed.
+Keep any Telegram credentials in repository secrets. Public profiles and job output
+are visible to everyone with repository access.
 
 ### 7.2 Or your own machine
 
-`crontab -e`, then:
-
-```
-5  *    * * *  cd /path/to/job-watcher && ./run.sh --tier 1
-20 */6  * * *  cd /path/to/job-watcher && ./run.sh --tier 1 2
-40 3    * * *  cd /path/to/job-watcher && ./run.sh --tier 1 2 3
-```
-
-Where `run.sh` exports your two Telegram variables and calls
-`python watcher.py run "$@"`. Only works while the machine is on and awake,
-which is why GitHub Actions is the better default.
+See [the Mac setup](SETUP.md) for the private dashboard. It runs without Telegram,
+a model download or GitHub credentials. Keep the Mac awake and logged in.
 
 ---
 
