@@ -1,0 +1,229 @@
+"""Additional, silent job feeds. Runs on Python 3.11+ without third-party packages."""
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
+import html
+import json
+from pathlib import Path
+import re
+import threading
+import time
+import tomllib
+from urllib.parse import urlencode, urlsplit
+from urllib.request import Request, urlopen
+from zoneinfo import ZoneInfo
+
+from . import geo, match, roles
+
+ROOT = Path(__file__).resolve().parents[1]
+PT = ZoneInfo("America/Los_Angeles")
+TTL = 48 * 3600
+API = {
+    "greenhouse": "https://boards-api.greenhouse.io/v1/boards/{}/jobs",
+    "lever": "https://api.lever.co/v0/postings/{}?mode=json",
+    "ashby": "https://api.ashbyhq.com/posting-api/job-board/{}?includeCompensation=true",
+    "smartrecruiters": "https://api.smartrecruiters.com/v1/companies/{}/postings?limit=100",
+    "jobicy": "https://jobicy.com/api/jobs?count=100&geo=usa",
+    "himalayas": "https://himalayas.app/jobs/api?limit=20",
+}
+LOCKS = {k: threading.Lock() for k in API}
+LAST = dict.fromkeys(API, 0.0)
+
+
+def in_window(now):
+    local = datetime.fromtimestamp(now, PT)
+    return local.weekday() < 5 and 8 <= local.hour < 20
+
+
+def stamp(value):
+    if not value:
+        return 0
+    try:
+        if str(value).isdigit():
+            n = int(value)
+            return n // 1000 if n > 10**12 else n
+        try:
+            d = datetime.fromisoformat(value)
+        except ValueError:
+            d = parsedate_to_datetime(value)
+        return int((d if d.tzinfo else d.replace(tzinfo=timezone.utc)).timestamp())
+    except (ValueError, TypeError, OverflowError, AttributeError):
+        return 0
+
+
+def active(row, now):
+    return (0 < row["posted"] <= now and now - min(row["posted"], row["found"]) < TTL
+            and (not row.get("expires") or now < row["expires"]))
+
+
+def read_json(path, default):
+    if not path.exists():
+        return default
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def save(path, result):
+    path.parent.mkdir(exist_ok=True, parents=True)
+    temp = path.with_suffix(".tmp")
+    temp.write_text(json.dumps(result, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    temp.replace(path)
+
+
+def fetch(url):
+    req = Request(url, headers={"Accept": "application/json", "User-Agent": "JobWatcher/3 personal career monitor"})
+    with urlopen(req, timeout=18) as stream:
+        return json.loads(stream.read(32 * 1024 * 1024))
+
+
+def boards(local):
+    codes = {}
+    if local:
+        for line in (ROOT / "companies.txt").read_text().splitlines():
+            if line.strip() and not line.lstrip().startswith("#"):
+                code, _, _, name = line.split(maxsplit=3)
+                kind, token = code.split(":", 1)
+                if kind in API:
+                    codes[kind, token] = name
+    for kind, token, name in read_json(ROOT / "data/boards.json", []):
+        if kind not in API or not re.fullmatch(r"[\w-]+", token):
+            raise ValueError("Invalid employer board")
+        codes.setdefault((kind, token), name)
+    if local:
+        for kind in ("himalayas", "jobicy"):
+            codes[kind, "remote"] = kind.title()
+    return [(k, t, n.strip()) for (k, t), n in codes.items()]
+
+
+def clean(text):
+    return html.unescape(re.sub(r"<[^>]*>", " ", text or "")).strip()
+
+
+def fields(kind, token, j):
+    if kind == "greenhouse":
+        return j["title"], (j.get("location") or {}).get("name"), j["absolute_url"], j.get("first_published"), "", ""
+    if kind == "lever":
+        return (j["text"], j["categories"].get("location"), j["hostedUrl"], j.get("createdAt"),
+                j.get("descriptionPlain"), j.get("country"))
+    if kind == "ashby":
+        return j["title"], j.get("location"), j["jobUrl"], j.get("publishedAt"), j.get("descriptionPlain"), ""
+    if kind == "smartrecruiters":
+        loc = j.get("location") or {}
+        where = loc.get("fullLocation") or ", ".join(filter(None, [loc.get("city"), loc.get("region"), loc.get("country")]))
+        url = "https://jobs.smartrecruiters.com/" + token + "/" + j["id"]
+        return j["name"], where, url, j.get("releasedDate"), "", loc.get("country")
+    if kind == "jobicy":
+        return j["jobTitle"], j.get("jobGeo"), j["url"], j.get("pubDate"), j.get("jobDescription"), ""
+    loc = ", ".join(j.get("locationRestrictions") or []) or "Worldwide"
+    return j["title"], loc, j["applicationLink"], j.get("pubDate"), j.get("description"), ""
+
+
+def extract(board, data, now, settings, sponsors):
+    kind, token, name = board
+    rows = data if kind == "lever" else data["content" if kind == "smartrecruiters" else "jobs"]
+    if not isinstance(rows, list):
+        raise ValueError("Invalid feed")
+    stats = dict(total=len(rows), undated=0, invalid=0, fresh=0, matches=0)
+    found = []
+    for j in rows:
+        try:
+            if j.get("isListed") is False:
+                continue
+            title, loc, url, date, desc, country = fields(kind, token, j)
+            posted, expires = stamp(date), stamp(j.get("expiryDate"))
+            if not posted:
+                stats["undated"] += 1
+                continue
+            if posted > now or now - posted >= TTL or (expires and expires <= now):
+                continue
+            stats["fresh"] += 1
+            title, loc = clean(title), clean(loc)
+            family = match.title_family(title)
+            if family not in settings["role_families"] or match.TOO_SENIOR.search(title):
+                continue
+            if family == "ai" and not re.search(r"engineer|scientist|developer|research|mlops|programmer", title, re.I):
+                continue
+            if not url or urlsplit(url).scheme != "https" or not urlsplit(url).hostname:
+                stats["invalid"] += 1
+                continue
+            lo, hi = match.parse_experience(clean(desc), title)
+            uid = f"{kind}:{token}:" + str(j.get("id") or j.get("guid") or url)
+            us = country.upper() == "US" if country else geo.is_us(loc)
+            company = clean(j.get("companyName") or name)
+            found.append(dict(id=uid, company=company, title=title, location=loc, url=url,
+                              posted=posted, expires=expires, found=now, family=family, source=kind,
+                              score=None, expMin=lo, expMax=hi, liveDays=(now-posted)//86400,
+                              over=not match.within_ceiling(lo, settings["max_years_experience"]),
+                              us=us, intern=roles.is_intern(title),
+                              h1b=sponsors.get(token, {}).get("approvals"),
+                              capExempt=f"{kind}:{token}" in settings.get("cap_exempt", [])))
+        except (KeyError, ValueError, TypeError, AttributeError):
+            stats["invalid"] += 1
+    if rows and stats["invalid"] == len(rows):
+        raise ValueError("No readable entries")
+    stats["matches"] = len(found)
+    return found, stats
+
+
+def collect(local=False, directory=None, reader=fetch):
+    now = int(time.time())
+    if not in_window(now):
+        print("Outside weekday collection hours (08:00–20:00 Pacific).")
+        return
+    path = (directory or ROOT / "docs") / "discovery.json"
+    previous = read_json(path, {})
+    settings = tomllib.loads((ROOT / "config.toml").read_text())["match"]
+    sponsors = read_json(ROOT / "sponsors.json", {})
+    existing = {j["id"]: j for j in previous.get("jobs", []) if active(j, now)}
+    stats, jobs = {}, {}
+    def process(board):
+        kind, token, name = board
+        code = kind + ":" + token
+        last = previous.get("stats", {}).get(code, {}).get("success", 0)
+        if kind in ("jobicy", "himalayas") and now-last < 3600:
+            return code, None, previous["stats"][code]
+        try:
+            with LOCKS[kind]:
+                time.sleep(max(0, LAST[kind]+0.30-time.monotonic()))
+                LAST[kind] = time.monotonic()
+            if not in_window(time.time()):
+                return code, None, dict(error="window ended", success=last)
+            url = API[kind].format(token)
+            data = reader(url)
+            if kind == "himalayas":
+                for _ in range(3):
+                    cursor = data.get("nextCursor")
+                    if not cursor or not in_window(time.time()):
+                        break
+                    more = reader(url + "&" + urlencode({"cursor":cursor}))
+                    data["jobs"].extend(more["jobs"])
+                    data["nextCursor"] = more.get("nextCursor")
+            items, status = extract(board, data, now, settings, sponsors)
+            return code, items, dict(status, success=now)
+        except Exception as e:
+            return code, None, dict(error=str(getattr(e, "code", type(e).__name__)), success=last)
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        for code, items, status in pool.map(process, boards(local)):
+            stats[code] = status
+            if items is None or code.endswith(":remote") or code.startswith("smartrecruiters:"):
+                for key, j in existing.items():
+                    if key.startswith(code + ":"):
+                        jobs[key] = j
+            for item in items or []:
+                item["found"] = existing.get(item["id"], {}).get("found", now)
+                jobs[item["id"]] = item
+    result = dict(generated=now, jobs=list(jobs.values()), stats=stats)
+    save(path, result)
+    errors = sum("error" in v for v in stats.values())
+    print(f"{len(stats)-errors}/{len(stats)} feeds read, {len(jobs)} active role matches, "
+          f"{len({j['company'] for j in jobs.values()})} employers before dashboard filters.", flush=True)
+    return result
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--local", action="store_true", help="Also check the watchlist and remote feeds")
+    result = collect(local=parser.parse_args().local)
+    if result and all("error" in v for v in result["stats"].values()):
+        raise SystemExit("All boards failed. Check network and Python certificates.")

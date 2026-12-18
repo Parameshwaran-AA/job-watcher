@@ -25,6 +25,7 @@ import httpx
 
 from jobwatch import ats, discover, match, notify
 from jobwatch.store import Store
+from jobwatch.discovery import in_window, TTL
 
 ROOT = Path(__file__).parent
 
@@ -115,6 +116,10 @@ def cmd_verify(cfg, companies, args) -> int:
 
 
 def cmd_run(cfg, companies, args) -> int:
+    now = time.time()
+    if not in_window(now):
+        print("Collection runs weekdays 08:00–20:00 Pacific only.")
+        return 0
     if args.tier:
         companies = [c for c in companies if c["tier"] in args.tier]
     if not companies:
@@ -155,11 +160,13 @@ def cmd_run(cfg, companies, args) -> int:
                     continue
 
                 seeding = not store.is_seeded(code)
-                postings = postings[: cfg["run"]["max_jobs_per_company"]]
                 live = {p.uid for p in postings}
 
                 keep = []
                 for p in postings:
+                    if p.posted_at and not 0 <= now - p.posted_at < TTL:
+                        continue
+                    p.company = company["name"] or p.company
                     family = match.title_family(p.title)
                     if family is None or family not in families:
                         store.reject(p, "title")
@@ -175,6 +182,8 @@ def cmd_run(cfg, companies, args) -> int:
                     over = not match.within_ceiling(exp[0], ceiling)
                     keep.append((p, family, exp, over))
 
+                keep.sort(key=lambda row: row[0].posted_at or 0, reverse=True)
+                keep = keep[:cfg["run"]["max_jobs_per_company"]]
                 scores = scorer.score([f"{p.title}\n{p.description}" for p, _, _, _ in keep])
                 for (p, family, exp, over), score in zip(keep, scores):
                     if score < cfg["match"]["min_score_keep"]:
@@ -198,6 +207,7 @@ def cmd_run(cfg, companies, args) -> int:
         cfg["match"].get("us_only", False),
         cfg["match"].get("exclude_interns", False),
     )
+    alerts = [a for a in alerts if now - min(a["first_seen"], a["posted_at"] or now) < TTL]
     store.clear_alert_backlog()
     if notify.send(alerts, cfg["telegram"]["max_per_message"]):
         store.mark_notified([r["uid"] for r in alerts])
