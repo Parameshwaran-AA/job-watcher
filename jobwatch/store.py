@@ -99,8 +99,9 @@ class Store:
         row = self.db.execute("SELECT uid FROM jobs WHERE uid=?", (posting.uid,)).fetchone()
         if row:
             self.db.execute(
-                "UPDATE jobs SET last_seen=?, missing_runs=0, status='open', score=? WHERE uid=?",
-                (now, score, posting.uid),
+                "UPDATE jobs SET last_seen=?, missing_runs=0, status='open', score=?,"
+                " company=?, posted_at=COALESCE(?, posted_at) WHERE uid=?",
+                (now, score, posting.company, posting.posted_at, posting.uid),
             )
             return "seen"
 
@@ -197,10 +198,8 @@ class Store:
         jobs = []
         for r in rows:
             live_days = max(0, round((now - (r["posted_at"] or r["first_seen"])) / 86400))
-            # A job open on the company site longer than max_live_days is stale.
-            # Only trust the posted date to make that call; if we never got one,
-            # keep the job rather than hide it on a guess.
-            if max_live_days and r["posted_at"] and live_days > max_live_days:
+            age = now - min(r["first_seen"], r["posted_at"] or now)
+            if max_live_days and age >= max_live_days * 86400:
                 continue
             jobs.append({
                 "id": r["uid"],

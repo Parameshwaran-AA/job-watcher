@@ -86,13 +86,13 @@ def greenhouse(token: str, client: httpx.Client) -> list[Posting]:
             Posting(
                 ats="greenhouse",
                 board=token,
-                company=company,
+                company=j.get("company_name") or company,
                 ext_id=str(j.get("id")),
                 title=(j.get("title") or "").strip(),
                 location=loc.strip(),
                 url=j.get("absolute_url") or "",
                 description=clean(j.get("content")),
-                posted_at=_iso(j.get("first_published") or j.get("updated_at")),
+                posted_at=_iso(j.get("first_published")),
             )
         )
     return out

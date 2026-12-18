@@ -2,11 +2,8 @@ name: job watch
 
 on:
   schedule:
-    # All times UTC. GitHub delays scheduled runs by 10-30 min under load;
-    # that is normal and does not need fixing.
-    - cron: "5 * * * *"           # tier 1 - watchlist, hourly
-    - cron: "20 2,8,14,20 * * *"  # tier 2 - every 6 hours
-    - cron: "40 3 * * *"          # tier 3 - long tail, daily
+    - cron: "17 8-19 * * 1-5"
+      timezone: "America/Los_Angeles"
   workflow_dispatch:
     inputs:
       tiers:
@@ -34,34 +31,58 @@ jobs:
 
       - name: Pick tiers for this trigger
         id: tier
+        env:
+          REQUESTED: ${{ github.event.inputs.tiers }}
         run: |
-          case "${{ github.event.schedule }}" in
-            "5 * * * *")          echo "t=1"     >> $GITHUB_OUTPUT ;;
-            "20 2,8,14,20 * * *") echo "t=1 2"   >> $GITHUB_OUTPUT ;;
-            "40 3 * * *")         echo "t=1 2 3" >> $GITHUB_OUTPUT ;;
-            *) echo "t=${{ github.event.inputs.tiers || '1 2 3' }}" >> $GITHUB_OUTPUT ;;
-          esac
+          export TZ=America/Los_Angeles
+          hour=$(date +%-H)
+          if (( $(date +%u) > 5 || hour < 8 || hour >= 20 )); then
+            echo 'Outside weekday collection hours in California.'
+            exit 0
+          fi
+          tiers=1
+          wide=no
+          if (( (hour-8)%3 == 0 )); then wide=yes; fi
+          if (( hour==8 || hour==14 )); then tiers="1 2"; fi
+          if (( hour==8 )); then tiers="1 2 3"; fi
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            tiers="${REQUESTED:-1 2 3}"
+            wide=yes
+          fi
+          [[ "$tiers" =~ ^[123](" "[123])*$ ]] || exit 1
+          echo "t=$tiers" >> "$GITHUB_OUTPUT"
+          echo "wide=$wide" >> "$GITHUB_OUTPUT"
 
       - name: Install
+        if: steps.tier.outputs.t != ''
         run: pip install -r requirements.txt
 
       - name: Cache the embedding model
+        if: steps.tier.outputs.t != ''
         uses: actions/cache@v4
         with:
           path: ~/.cache/huggingface
           key: hf-minilm-v1
 
       - name: Sweep
+        if: steps.tier.outputs.t != ''
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python watcher.py run --tier ${{ steps.tier.outputs.t }}
+          TIERS: ${{ steps.tier.outputs.t }}
+        run: python watcher.py run --tier $TIERS
+
+      - name: Discover additional employers
+        if: steps.tier.outputs.wide == 'yes'
+        run: python -m jobwatch.discovery
 
       - name: Commit results
+        if: steps.tier.outputs.t != ''
         run: |
           git config user.name  "job-watcher"
           git config user.email "actions@users.noreply.github.com"
           git add -f jobs.db docs/jobs.json
+          if [ -f docs/discovery.json ]; then git add -f docs/discovery.json; fi
           git diff --staged --quiet || git commit -m "sweep tier ${{ steps.tier.outputs.t }}"
           git push
 
