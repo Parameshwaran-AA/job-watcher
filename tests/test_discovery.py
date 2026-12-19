@@ -100,6 +100,13 @@ class TestIndex(unittest.TestCase):
         self.assertIsNone(self.parse(published_date=None))
         self.assertIsNone(self.parse(published_date=NOW-172800))
 
+    def test_review_undated_and_safe(self):
+        hit = dict(url="https://www.indeed.com/viewjob?jk=abc", title="Backend Engineer")
+        row = leads.review_link("Indeed", hit, NOW)
+        self.assertEqual(row["posted"], 0)
+        self.assertIsNone(leads.review_link("Indeed", dict(url="https://evil.test/viewjob?jk=abc"), NOW))
+        self.assertIsNone(leads.review_link("Indeed", dict(hit, published_date=NOW-172800), NOW))
+
     def test_job_url(self):
         self.assertEqual(leads.canonical("Indeed","https://www.indeed.com/viewjob?jk=abc&x=1"),
                          "https://www.indeed.com/viewjob?jk=abc")

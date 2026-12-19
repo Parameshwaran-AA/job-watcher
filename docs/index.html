@@ -191,10 +191,12 @@ h2{font-size:17px;margin:0 auto 0 0}
   <h1 id="headline">Open roles</h1>
   <p class="status" id="status">Loading…</p>
 </header>
+<nav style="margin:12px 0"><a href="?view=jobs">Employer listings</a> · <a href="?view=leads">LinkedIn &amp; Indeed leads</a></nav>
 <section class="leads">
   <h2>Hiring posts &amp; job leads</h2>
   <p id="leadStatus"></p>
   <div id="links"></div>
+  <label id="reviewFilter" hidden>Source <select id="leadSource"><option value="">All</option><option>LinkedIn posts</option><option>LinkedIn jobs</option><option>Indeed</option></select></label>
   <div class="direct">
     <select aria-label="Search topic" id="topic"><option>Software engineer</option><option>Backend engineer</option><option>Machine learning engineer</option><option>Data engineer</option></select>
     <a id="posts" target="_blank" rel="noreferrer">Search LinkedIn posts ↗</a>
@@ -837,18 +839,29 @@ function showSources(extra,web,now){
   }
   if(!lines.length)lines.push("Waiting for the first discovery run.");
   else lines.unshift("Discovery feeds before filters · last attempt "+ago(extra.generated));
-  const leads=(web.leads||[]).filter(j=>isFresh(j,now)).sort((a,b)=>b.posted-a.posted);
-  const total=leads.filter(j=>j.source==="LinkedIn posts").length;
-  $("leadStatus").textContent = web.generated ?
-    total+" LinkedIn posts · "+(leads.length-total)+" job links · Index checked "+ago(web.generated)+". Dates are estimates. Verify the role and location." :
-    localMode ? "Public index is off or awaiting a first check. Use the Mac setup to enable it. These links open manual searches." :
-    "Private index results stay on your Mac. Open a search below to check each platform directly.";
-  if(web.generated && Object.values(web.stats).some(g=>g.error))$("leadStatus").textContent+=" Search failed for at least one query. See Source checks.";
+  const leads=(web.leads||[]).filter(j=>isFresh(j,now));
+  const qualified=new Set(leads.map(j=>j.url));
+  const candidates=new Map(leads.map(j=>[j.url,j]));
+  for(const j of web.review||[]){
+    if(!candidates.has(j.url) && now-j.found>=0 && now-j.found<172800 &&
+       (!j.posted || (now-j.posted>=0 && now-j.posted<172800))) candidates.set(j.url,j);
+  }
+  const source=$("leadSource").value;
+  const visible=[...candidates.values()].filter(j=>!source || j.source===source)
+    .sort((a,b)=>b.found-a.found);
+  $("leadStatus").textContent=web.generated
+    ? "Index checked "+ago(web.generated)+" · "+visible.length+" direct links to review. Dates and relevance need verification."
+    : "No indexed search yet. Configure the Mac monitor and Tavily key.";
+  if(Object.values(web.stats||{}).some(g=>g.error))$("leadStatus").textContent+=" A search failed. See Source checks.";
   $("links").replaceChildren();
-  for(const j of leads){
+  for(const j of visible){
+    let url;
+    try {url=new URL(j.url);} catch {continue;}
+    if(url.protocol!=="https:" || !["www.linkedin.com","www.indeed.com"].includes(url.hostname))continue;
     const a=document.createElement("a");
-    a.href=j.url;a.target="_blank";a.rel="noreferrer";
-    a.textContent=j.source+" · "+j.title+" · "+ago(j.posted)+" ↗";
+    a.href=url.href;a.target="_blank";a.rel="noreferrer";
+    a.textContent=j.source+" · "+j.title+" · "+(j.posted?ago(j.posted):"Date unknown")
+      +(qualified.has(j.url)?"":" · Review relevance")+" ↗";
     $("links").append(a);
   }
   for(const [key,status] of Object.entries(web.stats||{})){
@@ -897,6 +910,18 @@ async function refresh(){
   showSources(extra,web,now);
   buildMenu();syncMenu();updateBtnLabel();render();
   if(!$("appliedPanel").hidden)renderApplied();
+}
+const leadPage=new URLSearchParams(location.search).get("view")==="leads";
+if(leadPage){
+  document.querySelector("header").querySelector("h1").textContent="LinkedIn & Indeed leads";
+  $("reviewFilter").hidden=false;
+  $("leadSource").onchange=refresh;
+  for(const el of document.querySelectorAll(".wrap > *")){
+    if(!["HEADER","NAV","SECTION"].includes(el.tagName)) el.style.display="none";
+  }
+  document.querySelector(".leads h2").textContent="Review links";
+}else{
+  document.querySelector(".leads").style.display="none";
 }
 refresh();
 setInterval(refresh,localMode?60000:300000);

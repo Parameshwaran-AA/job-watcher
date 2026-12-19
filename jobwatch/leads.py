@@ -34,6 +34,21 @@ def canonical(kind, url):
             return "https://www.linkedin.com/jobs/view/" + path.split("-")[-1].split("/")[-1]
 
 
+def review_link(kind, result, now):
+    """Keep safe direct links for manual review, including undated results."""
+    try:
+        url = canonical(kind, result.get("url", ""))
+    except (ValueError, TypeError):
+        return None
+    if not url:
+        return None
+    posted = stamp(result.get("published_date"))
+    if posted and not 0 <= now-posted < TTL:
+        return None
+    return dict(url=url, source=kind, title=clean(result.get("title"))[:125] or kind,
+                posted=posted, found=now)
+
+
 def parse(kind, result, now):
     try:
         url = canonical(kind, result.get("url", ""))
@@ -85,6 +100,8 @@ def lookup(directory, key, request=search):
     ]
     keep = {j["url"]: j for j in old.get("leads", []) if active(j, now)}
     stats = {}
+    review = {j["url"]: j for j in old.get("review", [])
+              if 0 <= now-j["found"] < TTL and (not j["posted"] or 0 <= now-j["posted"] < TTL)}
     for kind, domain, query in plans:
         if not in_window(time.time()):
             break
@@ -93,10 +110,14 @@ def lookup(directory, key, request=search):
             hits = request(key, domain, query, now)
             counts["hits"] += len(hits)
             for hit in hits:
+                candidate = review_link(kind, hit, now)
+                if candidate:
+                    candidate["found"] = review.get(candidate["url"], {}).get("found", now)
+                    review[candidate["url"]] = candidate
                 record, reason = parse(kind, hit, now)
                 counts[reason] = counts.get(reason, 0) + 1
                 if record:
                     keep.setdefault(record["url"], record)
         except Exception as e:
             counts["error"] = str(getattr(e, "code", type(e).__name__))
-    save(path, dict(generated=now, round=i+1, stats=stats, leads=list(keep.values())))
+    save(path, dict(generated=now, round=i+1, stats=stats, leads=list(keep.values()), review=list(review.values())))
