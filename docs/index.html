@@ -42,7 +42,7 @@ input:focus-visible,select:focus-visible,a:focus-visible,button:focus-visible{
   color:var(--ink);background:var(--panel);border:1px solid var(--rule);border-radius:5px;
   padding:6px 26px 6px 8px;height:32px;cursor:pointer;white-space:nowrap;overflow:hidden;
   text-overflow:ellipsis}
-#multiBtn::after{content:"\25BE";position:absolute;right:9px;top:7px;color:var(--faint)}
+#multiBtn::after{content:"";position:absolute;right:10px;top:11px;width:5px;height:5px;border:solid var(--muted);border-width:0 1px 1px 0;transform:rotate(45deg)}
 .menu{position:absolute;top:36px;left:0;z-index:20;width:260px;max-height:340px;
   display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--rule);
   border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.28)}
@@ -211,6 +211,132 @@ nav a[aria-current],nav a:hover{color:var(--signal);box-shadow:0 2px var(--signa
  .direct{gap:10px}
  .direct select{width:100%}
 }
+.wrap{max-width:1120px}
+[hidden]{display:none!important}
+header{margin:0 0 20px}
+nav{align-items:center;flex-wrap:wrap;gap:10px 24px}
+nav a{padding:12px 0}
+nav a[aria-current]{color:var(--ink);font-weight:600}
+#tracking{margin-left:auto;display:flex;gap:8px;align-items:center}
+#tracking button,.action,.apply,#runSweep,#sweepAll,.trackerBtn{
+ font:500 13px var(--sans);cursor:pointer;color:var(--ink);padding:7px 12px;border-radius:6px;
+ border:1px solid var(--rule);background:var(--panel);text-decoration:none;line-height:1.25;white-space:nowrap}
+.action:hover,.apply:hover,.trackerBtn:hover,#tracking button:hover,#runSweep:hover{border-color:var(--signal)}
+#tracking .due{color:var(--signal)}
+#sweepAll,.action.primary,#runSweep.primary,.apply{background:var(--signal);color:var(--panel);
+ border-color:var(--signal);font-weight:600}
+button:disabled{cursor:default!important;opacity:.58}
+#sweepAll:hover,.apply:hover,.action.primary:hover{filter:brightness(1.12)}
+#runSweep{height:34px}
+#sweepCost,.smalltext,#leadsProgress{color:var(--muted);font-size:13px}
+#leadsProgress:empty,#sweepStatus:empty{display:none}
+#sweepStatus,#leadsProgress{margin:8px 0 0}
+#startupHub{border-top:1px solid var(--rule);margin-top:12px;padding-top:10px}
+#startupHub .direct{gap:8px 15px}
+#startupHub details{margin-top:8px}
+#startupHub .manuals{margin:8px 0}
+#startupCounts{font:12px/1.5 var(--mono);color:var(--muted);margin-bottom:9px}
+#directoryLinks{margin-top:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:6px}
+.leads{margin-bottom:19px}
+#keyword{width:min(265px,100%)}
+.controls{padding:12px 0;gap:10px}
+#multiBtn{width:170px}
+#source{max-width:175px}
+#narrow{margin:0 0 12px}
+#narrow label{font-size:13px;color:var(--muted)}
+#narrow h2{flex:1}
+#list .row{grid-template-columns:1fr auto;padding:17px 0;gap:12px}
+#list .title{font-size:17px}
+#list .sub{margin-top:2px}
+#list .right{flex-wrap:wrap;justify-content:flex-end;gap:8px}
+#miniList .row{grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:12px 0}
+#miniList .right{flex-wrap:wrap;gap:6px}
+#miniList .apply{color:var(--panel)}
+#miniList .title{font-size:15px;color:var(--ink);font-weight:600}
+#miniList{margin:6px 0 12px;font-size:13px}
+#list .sc.unrated{display:none}
+#list .right .action{padding:7px 10px}
+#list .over{margin-left:0}
+#list .row .via{font-size:12px}
+#list .metaLine{margin:4px 0 0;font-size:12.5px;color:var(--muted)}
+#list .via a,.minorLink{font:inherit;color:var(--signal);text-decoration:none}
+#list .via a:hover,.minorLink:hover{text-decoration:underline}
+#list .via .new{font-size:12px}
+#list .tag{color:var(--ink);font-weight:600}
+#links .linkActions{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+#links article .linkActions a{font-size:13px;color:var(--panel)}
+#list .smallWarn,.smallWarn{color:var(--signal)}
+#linkBox{margin:8px 0 0}
+#linkBox form{margin-top:9px}
+#linkBox form input{min-width:0;max-width:100%}
+dialog{width:min(575px,calc(100vw - 26px));max-height:90dvh;overflow:auto;color:var(--ink);background:var(--panel);
+ border:1px solid var(--rule);border-radius:14px;padding:22px;box-shadow:0 20px 60px #0003}
+dialog::backdrop{background:#09101c91}
+dialog h2{font-size:21px;margin:0 0 3px;line-height:1.3}
+dialog .eyebrow{margin:4px 0 10px}
+dialog .action{background:var(--ground)}
+dialog .formGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+dialog label{display:grid;gap:4px;font-size:12.5px;color:var(--muted);min-width:0}
+dialog textarea,dialog input,dialog select{width:100%;height:auto;min-width:0;font:14px var(--sans);padding:7px;
+ color:var(--ink);background:var(--ground);border:1px solid var(--rule);border-radius:5px}
+dialog textarea{resize:vertical}
+dialog p{font-size:13px;line-height:1.55;margin:5px 0 10px}
+.dialogClose{float:right;line-height:1}
+dialog .wide{grid-column:1/-1}
+#network{margin:14px 0;padding:12px 0;border-block:1px solid var(--rule)}
+#network .direct{gap:6px 13px}
+dialog .direct a{font-size:13px}
+#draftNote{margin:12px 0 6px}
+.dialogActions{display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;margin-top:13px}
+.dialogActions small{font-size:12px;color:var(--muted);margin-right:auto}
+#tracker{width:min(860px,calc(100vw - 26px))}
+#tracker .pr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;padding:13px 0;border-top:1px solid var(--rule);align-items:center}
+#tracker .pr a{overflow-wrap:anywhere}
+#trackerTools{margin:13px 0;display:flex;flex-wrap:wrap;gap:7px}
+#trackerTools select,#trackerTools input{width:auto;max-width:100%}
+#trackerSummary{margin:10px 0}
+#tracker .pr .smalltext{overflow-wrap:anywhere;margin:4px 0 0}
+#tracker .pr .smallWarn{color:var(--signal)}
+#trackerList{max-height:48vh;overflow:auto}
+#tracker .pr .action{margin-left:6px}
+#metrics{overflow:auto}
+#metrics table{border-collapse:collapse;font-size:13px;margin:8px 0;width:100%}
+#metrics th,#metrics td{padding:6px 8px;text-align:left;border-bottom:1px solid var(--rule)}
+#metrics summary{cursor:pointer;color:var(--muted);font-size:13px}
+#followPreset{margin:3px 0 0;text-align:left;align-self:flex-start}
+@media(max-width:780px){
+ .wrap{padding:20px 15px 60px}
+ #tracking{margin:0 0 9px;width:100%}
+ nav{gap:5px 15px}
+ nav a{font-size:13px}
+ #list .row{grid-template-columns:1fr}
+ #miniList .row{grid-template-columns:1fr}
+ #miniList .right{flex-direction:row}
+ #list .right{justify-content:flex-start;flex-direction:row}
+ .view h2{min-width:100%}
+ #keyword{width:100%}
+ #topicBox{width:100%}
+ #narrow{gap:8px}
+ #tracker .pr{grid-template-columns:1fr;gap:8px}
+ #tracker .pr .action{margin:0 6px 0 0}
+ #trackerTools input{width:100%}
+ .menu{max-width:calc(100vw - 35px)}
+}
+@media(max-width:520px){
+ .searchRow{gap:8px}
+ #topicBox,#sourceBox{width:100%}
+ .view select{max-width:100%}
+ #narrow select{width:100%;max-width:100%}
+ #list .right{gap:6px}
+ #list .right .action,.apply{font-size:12.5px}
+ dialog{padding:16px}
+ dialog .formGrid{grid-template-columns:1fr}
+ .controls .ctl{max-width:100%}
+ nav{gap:4px 12px}
+ nav a{font-size:12.5px}
+ #sweepCost{padding:0;width:100%}
+ .card .acts{flex-wrap:wrap}
+}
 </style>
 </head>
 <body>
@@ -221,11 +347,16 @@ nav a[aria-current],nav a:hover{color:var(--signal);box-shadow:0 2px var(--signa
   <h1 id="headline">Open roles</h1>
   <p class="status" id="status">Loading…</p>
 </header>
-<nav><a href="?view=jobs" id="jobsTab">Employer listings</a><a href="?view=leads" id="leadsTab">LinkedIn &amp; Indeed leads</a></nav>
+<nav aria-label="Job sources">
+  <a href="?view=jobs" id="jobsTab">All jobs</a>
+  <a href="?view=leads" id="leadsTab">LinkedIn &amp; Indeed</a>
+  <a href="?view=startups" id="startupsTab">Startups</a>
+  <div id="tracking"><button id="dueBtn" class="due" hidden></button><button id="appliedBtn">Tracker</button></div>
+</nav>
 <section class="leads">
   <div class="searchRow">
     <div class="ctl" id="topicBox">
-      <label for="topic">Search role</label>
+      <label id="topicLabel" for="topic">Search role</label>
       <select id="topic">
         <option>Software engineer</option><option>Backend engineer</option>
         <option>Machine learning engineer</option><option>Data engineer</option>
@@ -241,10 +372,43 @@ nav a[aria-current],nav a:hover{color:var(--signal);box-shadow:0 2px var(--signa
         <option>Indeed</option><option value="">All three sources</option>
       </select>
     </div>
+    <button type="button" id="sweepAll" hidden disabled>Sweep all</button>
     <button type="button" id="runSweep" hidden disabled>Sweep now</button>
     <span id="sweepCost"></span>
   </div>
   <p id="sweepStatus" role="status" hidden></p>
+  <p id="leadsProgress" role="status" hidden></p>
+  <div id="startupHub" hidden>
+    <div id="startupCounts"></div>
+    <div class="direct">
+      <span>Browse directly</span>
+      <a href="https://www.ycombinator.com/jobs/role/software-engineer" target="_blank" rel="noreferrer">YC engineering ↗</a>
+      <a href="https://www.workatastartup.com/" target="_blank" rel="noreferrer">Work at a Startup ↗</a>
+      <a href="https://wellfound.com/jobs" target="_blank" rel="noreferrer">Wellfound ↗</a>
+      <a href="https://news.ycombinator.com/submitted?id=whoishiring" target="_blank" rel="noreferrer">Who is hiring? ↗</a>
+    </div>
+    <details><summary>More startup boards and referral networks</summary>
+      <p>Open these directories yourself. Only tracked employer feeds and Hacker News job ads refresh automatically here.</p>
+      <div id="directoryLinks">
+        <a href="https://jobs.a16z.com/jobs">a16z</a><a href="https://jobs.accel.com/jobs">Accel</a>
+        <a href="https://jobs.sequoiacap.com/jobs">Sequoia</a><a href="https://jobs.techstars.com/jobs">Techstars</a>
+        <a href="https://greylock.com/jobs/portfolio-jobs/">Greylock</a><a href="https://jobs.firstmark.com/jobs">FirstMark</a>
+        <a href="https://startup.jobs/">Startup Jobs</a><a href="https://www.ycombinator.com/founders">YC founders</a>
+        <a href="https://www.buffalo.edu/alumni/lifelong-learning/Connect-a-Bull.html">UB Connect-a-Bull</a>
+        <a href="https://www.buffalo.edu/career/bullseye.html">UB Handshake</a>
+        <a href="https://refer.me/">Refer.me</a>
+      </div>
+    </details>
+    <details id="linkBox"><summary>Track a job from another site</summary>
+      <form class="direct" id="externalForm">
+        <input required type="url" pattern="https://.+" maxlength="2048" id="externalUrl" placeholder="https://… job link" aria-label="Job URL">
+        <input required id="externalCompany" maxlength="110" placeholder="Company" aria-label="Company">
+        <input required id="externalTitle" maxlength="170" placeholder="Job title" aria-label="Job title">
+        <button class="action">Review &amp; track</button>
+      </form>
+      <p id="externalStatus" role="status"></p>
+    </details>
+  </div>
   <div class="direct" id="openSites">
     <span>Open directly · 24h</span>
     <a id="posts" target="_blank" rel="noreferrer">LinkedIn posts ↗</a>
@@ -280,8 +444,17 @@ nav a[aria-current],nav a:hover{color:var(--signal);box-shadow:0 2px var(--signa
   <p id="leadCount"></p>
   <div id="links"></div>
 </section>
-<div class="view">
-  <h2>Employer listings</h2>
+<section id="boardContent">
+<details id="miniLeads" class="leads" hidden>
+  <summary><strong id="miniHead"></strong> · <span id="leadRunInfo"></span></summary>
+  <div id="miniList"></div>
+  <button type="button" id="togglePreview" class="action" hidden>Show all links here</button>
+  <a href="?view=leads">Filter by source ↗</a>
+</details>
+<div class="view" id="narrow">
+  <h2 id="listingHeading">Employer listings</h2>
+  <input type="search" id="keyword" placeholder="Role, company, location or skill" aria-label="Search employer listings and preview links">
+  <label class="ctl chk"><input type="checkbox" id="ycOnly">YC only</label>
   <select id="spread" aria-label="Employer mix">
     <option value="one">One per company</option>
     <option value="mix">All · rotate employers</option>
@@ -289,7 +462,7 @@ nav a[aria-current],nav a:hover{color:var(--signal);box-shadow:0 2px var(--signa
   </select>
   <select id="source" aria-label="Job source"><option value="">All sources</option></select>
 </div>
-<p class="note">Your sort picks which role comes first. “Title” matches use role keywords and skip the score slider. US includes unclear locations. Check sponsorship on the listing.</p>
+<p id="boardNote" class="note">Your sort picks which role comes first. The score slider only applies to scored listings. US possible includes unclear locations. Verify sponsorship.</p>
 
 <div class="controls">
   <div class="ctl">
@@ -337,6 +510,7 @@ nav a[aria-current],nav a:hover{color:var(--signal);box-shadow:0 2px var(--signa
   <div class="ctl">
     <label for="sort">Sort</label>
     <select id="sort">
+      <option value="priority">Priority</option>
       <option value="found">Recently found</option>
       <option value="score">Best match</option>
       <option value="live" selected>Newest posted</option>
@@ -368,10 +542,7 @@ nav a[aria-current],nav a:hover{color:var(--signal);box-shadow:0 2px var(--signa
   <button class="reset" id="reset">Clear</button>
 </div>
 
-<div class="bar">
-  <button type="button" id="appliedBtn">Applied (0)</button>
-  <button type="button" id="exportBtn">Download CSV</button>
-  <button type="button" id="importBtn">Import CSV</button>
+<div class="bar" id="boardActions">
   <input type="file" id="importFile" accept=".csv,text/csv" hidden>
   <span class="sep"></span>
   <span id="stale" class="stale-note" hidden></span>
@@ -380,15 +551,67 @@ nav a[aria-current],nav a:hover{color:var(--signal);box-shadow:0 2px var(--signa
   <button type="button" id="addCoBtn">Add a company</button>
 </div>
 
-<div class="panel" id="appliedPanel" hidden>
-  <div class="ph"><span id="appliedHead">Applied</span><span class="sep"></span>
-    <button type="button" id="closeApplied" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:12.5px">close</button>
-  </div>
-  <div id="appliedList"></div>
-</div>
-
 <p class="count" id="count"></p>
 <div id="list"></div>
+</section>
+<dialog id="tracker" aria-labelledby="trackerTitle">
+  <button type="button" class="action dialogClose" data-close="tracker">Close</button>
+  <div class="eyebrow">JOB WATCH / PRIVATE</div>
+  <h2 id="trackerTitle">Applications &amp; follow-ups</h2>
+  <p class="smalltext" id="trackerSummary"></p>
+  <div id="trackerTools">
+    <input type="search" id="trackQuery" aria-label="Search tracker" placeholder="Company, role or person">
+    <select id="trackFilter" aria-label="Tracker filter">
+      <option value="all">All tracked jobs</option><option value="due">Follow-up due</option>
+      <option value="saved">Saved</option><option value="referral">Referral requested</option>
+      <option value="applied">Applied</option><option value="replied">Recruiter replied</option>
+      <option value="screen">Phone screen</option><option value="onsite">Interview</option>
+      <option value="offer">Offer</option><option value="rejected">Rejected</option>
+      <option value="closed">Closed / withdrawn</option>
+    </select>
+    <button class="action" id="downloadAll">Export CSV</button>
+    <button class="action" id="uploadAll">Import CSV</button>
+  </div>
+  <details id="metrics"><summary>Results by source</summary><div id="funnel"></div></details>
+  <div id="trackerList"></div>
+  <p class="smalltext">Saved in this browser for this address. Export a private backup before clearing browser data.</p>
+</dialog>
+<dialog id="editor" aria-labelledby="editorTitle">
+  <button type="button" class="action dialogClose" data-close="editor">Close</button>
+  <div class="eyebrow">JOB WATCH / NEXT STEP</div>
+  <h2 id="editorTitle"></h2>
+  <p class="smalltext" id="editorSub"></p>
+  <form id="recordForm">
+    <div class="formGrid">
+      <label>Company<input id="recordCompany" maxlength="120" placeholder="Enter company to find people"></label>
+      <label>Role<input required id="recordRole" maxlength="210"></label>
+    </div>
+    <div id="network">
+      <p id="contactEvidence"></p>
+      <div id="peopleLinks" class="direct"></div>
+      <p class="smalltext" style="margin:9px 0 0">Search links open when you click. Check the person’s current employer and team before reaching out.</p>
+    </div>
+    <div class="formGrid">
+      <label>Stage<select id="recordStage"></select></label>
+      <label>Application date<input type="date" id="recordDate"></label>
+      <label>Contact name<input id="recordPerson" maxlength="110" placeholder="Name from the listing or profile"></label>
+      <label>Contact type<select id="recordKind"><option>Recruiter</option><option>Hiring manager</option><option>Founder</option><option>Alumni or referral</option><option>Post author</option></select></label>
+      <label class="wide">Public work email or profile URL<input id="recordLink" maxlength="500" placeholder="name@company.com or https://…"></label>
+      <label>Last contacted<input type="date" id="recordLast"></label>
+      <label>Follow up on<input type="date" id="recordNext"><button class="reset" id="followPreset" type="button">In 5 weekdays</button></label>
+      <label class="wide">Notes<input id="recordNotes" maxlength="1000" placeholder="Referral details, résumé version or next action"></label>
+    </div>
+    <details id="draftNote"><summary>Draft a message</summary>
+      <label style="margin-top:8px">One relevant project or result<input id="recordProof" maxlength="280" placeholder="One sentence about your relevant experience"></label>
+      <p><button type="button" class="action" id="makeDraft">Create draft</button></p>
+      <textarea rows="5" id="messageDraft" maxlength="2000" aria-label="Message draft" placeholder="Review and edit before sending"></textarea>
+      <div class="direct"><button class="action" type="button" id="copyDraft">Copy text</button>
+        <a id="emailDraft" hidden>Open email draft ↗</a><span id="copyState" role="status" class="smalltext"></span></div>
+    </details>
+    <div class="dialogActions"><small>Only you send messages.</small><button type="button" class="action" id="recordLetter">Copy letter prompt</button><a class="action" id="viewOriginal" target="_blank" rel="noreferrer">View listing ↗</a><button class="action primary" id="saveRecord">Save record</button></div>
+    <p id="promptState" class="smalltext" role="status"></p>
+  </form>
+</dialog>
 
 <div class="toast" id="toast" hidden></div>
 
@@ -419,29 +642,303 @@ const $ = id => document.getElementById(id);
 let DATA = {jobs: [], companies: [], generated: 0};
 let SELECTED = new Set();   // empty = all companies
 
-// ---- applied jobs -------------------------------------------------------
-// Kept in this browser. The Download CSV button is how it leaves; commit that
-// file to the repo yourself if you want it on every machine. The page itself
-// never writes to GitHub, so no token ever has to live in this public page.
-const STORE = "jobwatch.applied.v1";
-let APPLIED = {};
-try { APPLIED = JSON.parse(localStorage.getItem(STORE) || "{}"); } catch (e) { APPLIED = {}; }
-const nApplied = () => Object.keys(APPLIED).length;
+// One local tracker for all three tabs. No contacts or notes go to the server.
+const STAGES={saved:"Saved",referral:"Referral requested",applied:"Applied",replied:"Recruiter replied",
+  screen:"Phone screen",onsite:"Interview",offer:"Offer",rejected:"Rejected",closed:"Closed / withdrawn"};
+const STORE="jobwatch.applied.v1", CHART_FIELDS=["replied","screen","onsite","offer"];
+let APPLIED={}, EDITING=null, CLOSED={}, PENDING=null;
+function readTracker(){
+  try{
+    const records=JSON.parse(localStorage.getItem(STORE)||"{}");
+    return Object.fromEntries(Object.entries(records).filter(([,v])=>v&&typeof v==="object"));
+  }catch{return {};}
+}
+function day(date=new Date()){
+  return [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
+}
+function due(a){return a.next && a.next<=day()&&!["rejected","closed","offer"].includes(a.stage);}
+function trackerCounts(){
+  const all=Object.values(APPLIED), count=all.filter(due).length;
+  $("appliedBtn").textContent="Tracker ("+all.length+")";
+  $("dueBtn").hidden=!count;
+  $("dueBtn").textContent=count+" due";
+}
+function persist(rows){
+  try{localStorage.setItem(STORE,JSON.stringify(rows));APPLIED=rows;}
+  catch{alert("Could not save. Check available browser storage or private browsing mode.");return false;}
+  trackerCounts();
+  if($("tracker").open)renderTracker();
+  rerender();
+  return true;
+}
+function recordFor(j){
+  if(Object.hasOwn(APPLIED,j.id))return j.id;
+  return Object.keys(APPLIED).find(id=>j.url && APPLIED[id].url===j.url);
+}
+function isTracked(j){
+  const id=recordFor(j);
+  return id && !["saved","referral"].includes(APPLIED[id].stage);
+}
+function validUrl(value){
+  try{
+    const url=new URL(value);
+    return url.protocol==="https:" && !url.username && !url.password ? url.href:"";
+  }catch{return "";}
+}
+function anchor(name,url){
+  const a=document.createElement("a");
+  a.textContent=name;
+  if(validUrl(url)){a.href=validUrl(url);a.target="_blank";a.rel="noreferrer";}
+  return a;
+}
+function button(label,fn){
+  const b=document.createElement("button");
+  b.type="button";b.className="action";b.textContent=label;b.onclick=fn;return b;
+}
+function sourceLabel(j){
+  if(j.startup)return j.yc?"YC startups":"Other startups";
+  return srcNames[j.source]||j.source||"Prior records";
+}
+function showNetwork(){
+  const j=EDITING, company=$("recordCompany").value.trim(), role=$("recordRole").value.trim();
+  const links=$("peopleLinks"), evidence=$("contactEvidence");
+  links.replaceChildren();
+  evidence.textContent=j.inbox?"Recruiting inbox mentioned in the listing. Check its purpose before writing. ":
+    j.source==="LinkedIn posts"?"Start with the original post and check who is hiring.":
+    "No confirmed recruiter listed. Look for a team or referral connection.";
+  if(j.inbox)evidence.append(document.createTextNode(j.inbox));
+  if(j.source==="LinkedIn posts")links.append(anchor("Open post ↗",j.url));
+  if(j.ycUrl)links.append(anchor("Company & founders ↗",j.ycUrl));
+  else if(j.yc)links.append(anchor("YC founders ↗","https://www.ycombinator.com/founders"));
+  if(company){
+    const people=q=>"https://www.linkedin.com/search/results/people/?keywords="+encodeURIComponent('"'+company+'" '+q);
+    const team=j.team || (/data/i.test(role)?"data":/machine learning|\bAI\b|\bML\b/i.test(role)?"machine learning":"engineering");
+    links.append(anchor("Recruiters ↗",people('("technical recruiter" OR "talent acquisition")')),
+      anchor("Team leads ↗",people('"'+team+'" ("manager" OR "lead" OR "head")')),
+      anchor("UB alumni ↗",people('"University at Buffalo"')),
+      anchor("Employees ↗",people(role)));
+  }
+  links.append(anchor("Connect-a-Bull ↗","https://www.buffalo.edu/alumni/lifelong-learning/Connect-a-Bull.html"),
+    anchor("Refer.me ↗","https://refer.me/"));
+  if(validUrl($("recordLink").value))links.append(anchor("Saved contact ↗",$("recordLink").value));
+}
+function updateMail(){
+  const address=$("recordLink").value.trim(), body=$("messageDraft").value.trim();
+  $("emailDraft").hidden=!/^[\w.+-]+@[\w.-]+\.[a-z]{2,}$/i.test(address)||!body;
+  $("emailDraft").removeAttribute("href");
+  if(!$("emailDraft").hidden)$("emailDraft").href="mailto:"+address+"?subject="+encodeURIComponent($("recordRole").value+" opportunity")+"&body="+encodeURIComponent(body);
+}
+function updateStage(){
+  const stage=$("recordStage").value, date=$("recordDate");
+  const needsDate=["applied","screen","onsite","offer"].includes(stage);
+  date.disabled=["saved","referral"].includes(stage);
+  if(needsDate && !date.value)date.value=day();
+  if(date.disabled)date.value="";
+}
+function editRecord(j,stage){
+  const id=recordFor(j)||j.id;
+  const a=Object.hasOwn(APPLIED,id)?APPLIED[id]:{};
+  EDITING={...j,...a,id};
+  $("editorTitle").textContent=EDITING.title;
+  $("editorSub").textContent=[a.origin||sourceLabel(j),j.team,j.location].filter(Boolean).join(" · ");
+  $("recordCompany").value=EDITING.company||"";
+  $("recordRole").value=EDITING.title;
+  $("recordStage").value=stage||a.stage||"saved";
+  $("recordDate").value=a.date||"";
+  $("recordLast").value=a.last||"";
+  $("recordNext").value=a.next||"";
+  $("recordPerson").value=a.person||"";
+  $("recordKind").value=a.kind||(j.source==="LinkedIn posts"?"Post author":"Recruiter");
+  $("recordLink").value=a.contact||j.inbox||"";
+  $("recordNotes").value=a.notes||"";
+  $("recordProof").value=a.proof||"";
+  $("messageDraft").value=a.draft||"";
+  $("draftNote").open=false;
+  $("copyState").textContent="";
+  $("promptState").textContent="";
+  $("viewOriginal").href=validUrl(j.url);
+  $("viewOriginal").hidden=!validUrl(j.url);
+  updateStage();showNetwork();updateMail();
+  $("editor").showModal();
+  $("editor").scrollTop=0;
+}
+function quickSave(j){
+  if(recordFor(j)){editRecord(j);return;}
+  const rows=readTracker();
+  rows[j.id]={...j,stage:"saved",stageDate:day(),date:"",origin:sourceLabel(j)};
+  if(persist(rows))toast("Saved to your tracker.");
+}
+function storeStage(job,updates){
+  const rows=readTracker(), prior=rows[job.id]||{};
+  const stage=updates.stage;
+  const stages=new Set([...(prior.history||[]),prior.stage,stage].filter(Boolean));
+  rows[job.id]={...job,...prior,...updates,id:job.id,origin:prior.origin||sourceLabel(job),
+    stageDate:stage===prior.stage?prior.stageDate:day(),history:[...stages]};
+  return persist(rows);
+}
+function rerender(){
+  if(leadPage)showLeads();
+  else render();
+}
+function initTracker(){
+  APPLIED=readTracker();trackerCounts();
+  for(const [k,v] of Object.entries(STAGES))$("recordStage").add(new Option(v,k));
+  for(const el of document.querySelectorAll("[data-close]"))el.onclick=()=>$(el.dataset.close).close();
+  $("recordStage").onchange=updateStage;
+  for(const id of ["recordCompany","recordRole","recordLink"])$(id).oninput=()=>{showNetwork();updateMail();};
+  $("messageDraft").oninput=updateMail;
+  $("followPreset").onclick=()=>{
+    const d=new Date();
+    for(let left=5;left;){d.setDate(d.getDate()+1);if(d.getDay()%6!==0)left--;}
+    $("recordNext").value=day(d);
+  };
+  $("makeDraft").onclick=()=>{
+    const company=$("recordCompany").value.trim(),role=$("recordRole").value.trim(),person=$("recordPerson").value.trim();
+    const proof=$("recordProof").value.trim(),kind=$("recordKind").value;
+    const status=$("recordDate").value?"I applied for the ":"I’m interested in the ";
+    const ask=kind==="Alumni or referral"?
+      ($("recordDate").value?"Would you be open to sharing what the team looks for?":"Would you be open to a quick look at my background to see if a referral makes sense?"):
+      kind==="Founder"?"What would you most want the person in this role to build first?":
+      "Are you the right person to speak with about this role, or could you point me to the hiring team?";
+    $("messageDraft").value="Hi"+(person?" "+person.split(/\s+/)[0]:"")+",\n\n"+status+role+" role"+(company?" at "+company:"")+"."+
+      (proof?" "+proof:"")+"\n\n"+ask+"\n"+EDITING.url+"\n\nThank you!";
+    updateMail();
+  };
+  $("copyDraft").onclick=async()=>{
+    try{await navigator.clipboard.writeText($("messageDraft").value);$("copyState").textContent="Copied";}
+    catch{$("messageDraft").select();$("copyState").textContent="Use Copy to copy the selection.";}
+  };
+  $("recordForm").onsubmit=e=>{
+    e.preventDefault();
+    if(!EDITING)return;
+    const val=id=>$(id).value.trim();
+    if(storeStage(EDITING,{company:val("recordCompany"),title:val("recordRole"),stage:val("recordStage"),
+      date:val("recordDate"),person:val("recordPerson"),contact:val("recordLink"),kind:val("recordKind"),
+      last:val("recordLast"),next:val("recordNext"),notes:val("recordNotes"),proof:val("recordProof"),
+      draft:val("messageDraft")})){
+      $("editor").close();
+      if(!$("tracker").open)toast("Record saved.");
+    }
+  };
+  $("externalForm").onsubmit=e=>{
+    e.preventDefault();
+    const url=validUrl($("externalUrl").value.trim());
+    if(!url){$("externalStatus").textContent="Enter a direct HTTPS job link.";return;}
+    $("externalStatus").textContent="";
+    editRecord({id:"url:"+url,url,title:$("externalTitle").value.trim(),company:$("externalCompany").value.trim(),source:"Manual startup link"});
+  };
+  function openTracker(filter){
+    $("trackFilter").value=filter;$("trackQuery").value="";
+    renderTracker();$("tracker").showModal();
+  }
+  $("appliedBtn").onclick=()=>openTracker("all");
+  $("dueBtn").onclick=()=>openTracker("due");
+  $("trackQuery").oninput=$("trackFilter").onchange=renderTracker;
+  $("uploadAll").onclick=()=>$("importFile").click();
+  $("downloadAll").onclick=exportTracker;
+  $("importFile").onchange=importTracker;
+  window.addEventListener("storage",e=>{
+    if(e.key===STORE||e.key===null){
+      APPLIED=readTracker();trackerCounts();rerender();
+      if($("tracker").open)renderTracker();
+    }
+  });
+}
+function renderTracker(){
+  const all=Object.entries(APPLIED), term=$("trackQuery").value.toLowerCase().trim(),filter=$("trackFilter").value;
+  const list=$("trackerList");
+  const rows=all.filter(([,a])=>(filter==="all"||(filter==="due"?due(a):filter===a.stage))&&
+    [a.title,a.company,a.person,a.notes,a.origin].join(" ").toLowerCase().includes(term))
+    .sort(([,a],[,b])=>Number(!!due(b))-Number(!!due(a)) || (b.stageDate||"").localeCompare(a.stageDate||""));
+  $("trackerSummary").textContent=all.filter(([,a])=>a.date).length+" applied · "+all.filter(([,a])=>a.stage==="saved").length+
+    " saved · "+all.filter(([,a])=>due(a)).length+" follow-ups due · "+rows.length+" shown";
+  list.replaceChildren();
+  if(!rows.length)list.textContent="No records in this view.";
+  for(const [id,a] of rows){
+    const row=document.createElement("div"),info=document.createElement("div"),actions=document.createElement("div");
+    row.className="pr";
+    const title=anchor([a.company,a.title].filter(Boolean).join(" · "),a.url);
+    title.className="title";
+    const meta=document.createElement("div");
+    meta.className="smalltext";
+    meta.textContent=[STAGES[a.stage]||a.stage,a.origin,a.date?"Applied "+a.date:"",a.person,
+       a.last?"Contacted "+a.last:"",CLOSED[id]?"Listing closed":""].filter(Boolean).join(" · ");
+    info.append(title,meta);
+    if(a.next&&!["rejected","closed","offer"].includes(a.stage)){
+      const next=document.createElement("span");next.className=due(a)?"smallWarn":"smalltext";
+      next.textContent=(due(a)?"Due · ":"Follow up · ")+a.next;
+      info.append(next);
+    }
+    actions.append(button("Edit & contact",()=>editRecord({...a,id})),
+      button("Remove",()=>{
+        if(confirm("Remove this record and its private notes from this browser?")){
+          const next=readTracker();delete next[id];persist(next);
+        }
+      }));
+    row.append(info,actions);list.append(row);
+  }
+  const groups=new Map();
+  for(const [,a] of all){
+    const origin=a.origin||"Prior records", counts=groups.get(origin)||[0,0,0];
+    const history=new Set([...(a.history||[]),a.stage]);
+    if(a.date)counts[0]++;
+    if(CHART_FIELDS.some(s=>history.has(s)))counts[1]++;
+    if(["screen","onsite","offer"].some(s=>history.has(s)))counts[2]++;
+    groups.set(origin,counts);
+  }
+  const table=document.createElement("table");
+  for(const cols of [["Source","Applied","Replies or later","Screens or later"],...[...groups].map(([k,v])=>[k,...v])]){
+    const tr=table.insertRow();
+    for(const v of cols)tr.insertCell().textContent=v;
+  }
+  $("funnel").replaceChildren(table);
+}
 
+const CSV_FIELDS={date_applied:"date",stage:"stage",stage_date:"stageDate",company:"company",title:"title",
+ location:"location",score:"score",live_days:"liveDays",url:"url",origin:"origin",source:"source",contact_name:"person",
+ contact_type:"kind",contact:"contact",last_contact:"last",follow_up:"next",notes:"notes",proof:"proof",
+ draft:"draft",team:"team",yc_profile:"ycUrl",listing_inbox:"inbox"};
+function csvCell(value){
+  let text=String(value??"");
+  if(/^[\s]*[=+@-]/.test(text))text="'"+text;
+  return '"'+text.replace(/"/g,'""')+'"';
+}
+function exportTracker(){
+  const header=[...Object.keys(CSV_FIELDS),"job_id","history","days_since_applied","req_closed"];
+  const entries=Object.entries(APPLIED).map(([id,a])=>[
+    ...Object.values(CSV_FIELDS).map(k=>a[k]),id,(a.history||[]).join("|"),
+    a.date?Math.floor((Date.parse(day())-Date.parse(a.date))/86400000):"",CLOSED[id]?"yes":""
+  ]);
+  const csv=[header,...entries].map(row=>row.map(csvCell).join(",")).join("\r\n");
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+  a.download="job-watch-tracker.csv";$("tracker").append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+async function importTracker(e){
+  const file=e.target.files[0];e.target.value="";if(!file)return;
+  const rows=parseCsv((await file.text()).replace(/^\uFEFF/,""));
+  const header=rows.shift()||[], records=readTracker();
+  if(!["job_id","title","url"].every(x=>header.includes(x))){alert("Use a Job Watch CSV export.");return;}
+  let added=0;
+  for(const row of rows){
+    const value=key=>row[header.indexOf(key)]||"";
+    const id=value("job_id");
+    if(!id||!value("title")||!validUrl(value("url"))||Object.hasOwn(records,id)||
+      ["__proto__","prototype","constructor"].includes(id))continue;
+    const record=Object.fromEntries(Object.entries(CSV_FIELDS).map(([col,key])=>[key,value(col)]));
+    if(!Object.hasOwn(STAGES,record.stage))record.stage="applied";
+    record.history=value("history").split("|").filter(k=>Object.hasOwn(STAGES,k));
+    record.stageDate=record.stageDate||record.date||day();
+    records[id]=record;added++;
+  }
+  if(persist(records))alert(added+" records added. Existing records were kept.");
+}
 // Mirror of jobwatch/roles.py. \bintern\b cannot match "internal" or
 // "international": the closing boundary fails on the following letter.
 const INTERN_RE = /\b(?:interns?|interning|internships?|co-?ops?|apprentice(?:ship)?|trainee)\b/i;
 const isIntern = j => j.intern === undefined || j.intern === null
   ? INTERN_RE.test(j.title || "") : j.intern === true;
-let CLOSED = {};   // job id -> {closed: epoch}, filled from jobs.json
-function saveApplied(){
-  try { localStorage.setItem(STORE, JSON.stringify(APPLIED)); } catch (e) {
-    alert("This browser is blocking local storage, so the applied list cannot be saved. "
-        + "Private windows usually cause this.");
-  }
-  $("appliedBtn").textContent = "Applied (" + nApplied() + ")";
-}
-
 const ago = s => {
   const h = (Date.now()/1000 - s) / 3600;
   if (h < 1/60) return "just now";
@@ -469,91 +966,151 @@ function state(){
   };
 }
 
+function fits(j){
+  const tech=new Set(j.skills||[]);
+  const core=/backend|back.end|software|machine learning|data engineer|analytics engineer|mlops|ai engineer|applied scientist|platform engineer|full.?stack|forward deployed|founding engineer|inference|product engineer/i.test(j.title);
+  const known=["JAVA","SPRING BOOT","PYTHON","FASTAPI","KUBERNETES","REDIS","SPARK","AIRFLOW","BIGQUERY","GCP","SQL","VLLM","MYSQL","DOCKER","KAFKA","RAG","PYTORCH","DBT","SNOWFLAKE"];
+  const signals=known.filter(k=>tech.has(k));
+  const fitsYears=j.expMin!=null && j.expMin<=5;
+  const leadership=/\b(?:lead|manager)\b/i.test(j.title);
+  return {core,signals,fitsYears,priority:(core?4:0)+Math.min(3,signals.length)+(fitsYears?2:0)
+    +(Date.now()/1000-j.posted<86400?2:0)-(j.visaWarning?12:0)-(j.expMin>5?4:0)-(leadership?3:0)};
+}
+function includesWords(j,query){
+  const words=[j.company,j.title,j.location,j.team,j.source,j.workplace,...(j.skills||[])].join(" ").toLowerCase();
+  return query.toLowerCase().trim().split(/\s+/).every(t=>words.includes(t));
+}
 function render(){
-  const s = state();
-  $("scoreOut").textContent = s.min;
-  const now = Date.now()/1000;
-
-  let rows = DATA.jobs.filter(j => {
-    if (!isFresh(j,now)) return false;
-    if ($("source").value && j.source!==$("source").value) return false;
-    if ($("avoid").checked && j.visaWarning) return false;
-    if ($("focus").checked && !/backend|back.end|software|machine learning|data engineer|analytics engineer|mlops|ai engineer|applied scientist|platform engineer|full.?stack/i.test(j.title)) return false;
-    if (j.score != null && j.score < s.min) return false;
-    if (j.over && !s.over) return false;
-    if (s.us && j.us === false) return false;
-    if (APPLIED[j.id]) return false;
-    if (s.type === "job" && isIntern(j)) return false;
-    if (s.type === "intern" && !isIntern(j)) return false;
-    if (s.live && now-(j.posted || j.found) >= s.live*3600) return false;
-    if (s.h1b && !(j.h1b > 0)) return false;
-    if (s.cap && !j.capExempt) return false;
-    if (s.fam !== "all" && j.family !== s.fam) return false;
-    if (s.since && (now - j.found) > s.since * 3600) return false;
-    if (SELECTED.size && !SELECTED.has(j.company)) return false;
-    return true;
+  if(leadPage)return;
+  const s=state(), now=Date.now()/1000;
+  $("scoreOut").textContent=s.min;
+  const rows=DATA.jobs.filter(j=>{
+    if(!isFresh(j,now)||!validUrl(j.url)||isTracked(j))return false;
+    if(startupPage && (!j.startup || ($("ycOnly").checked&&!j.yc)))return false;
+    if(!includesWords(j,$("keyword").value))return false;
+    if($("source").value && j.source!==$("source").value)return false;
+    if($("avoid").checked && j.visaWarning)return false;
+    if($("focus").checked && !fits(j).core)return false;
+    if(j.score!=null && j.score<s.min)return false;
+    if(j.over && !s.over)return false;
+    if(s.us && j.us===false)return false;
+    if(s.type==="job" && isIntern(j))return false;
+    if(s.type==="intern" && !isIntern(j))return false;
+    if(s.live && now-(j.posted||j.found)>=s.live*3600)return false;
+    if(s.h1b && !(j.h1b>0) || s.cap && !j.capExempt)return false;
+    if(s.fam!=="all" && j.family!==s.fam)return false;
+    if(s.since && now-j.found>s.since*3600)return false;
+    return !SELECTED.size || SELECTED.has(j.company);
   });
-
-  rows.sort((a,b) =>
-    s.sort === "score"   ? b.score - a.score :
-    s.sort === "live"    ? (b.posted||b.found)-(a.posted||a.found) :
-    s.sort === "company" ? a.company.localeCompare(b.company) || b.found - a.found :
-                           b.found - a.found);
-
-  const total = rows.length;
-  const n = new Set(rows.map(j => companyKey(j.company))).size;
-  rows = spread(rows,$("spread").value);
-  $("headline").textContent = total+" matching "+(total===1?"role":"roles")+" across "+n+" "+(n===1?"employer":"employers");
-  $("count").textContent = "Showing "+rows.length+" of "+total+" filtered roles · "+n+" distinct employers"
-    + ($("spread").value==="one" && total>n?" · Choose All to see every listing":"");
-  if (!rows.length){
-    $("list").innerHTML = '<p class="empty">No matching listings in the last 48 hours. Clear filters or check Source checks above.</p>';
-    return;
+  rows.sort((a,b)=>
+    s.sort==="score"?b.score-a.score:
+    s.sort==="company"?a.company.localeCompare(b.company)||b.found-a.found:
+    s.sort==="found"?b.found-a.found:
+    (s.sort==="priority"?fits(b).priority-fits(a).priority:0)||(b.posted||b.found)-(a.posted||a.found));
+  const n=new Set(rows.map(j=>companyKey(j.company))).size;
+  const visible=spread(rows,$("spread").value);
+  $("headline").textContent=rows.length+(startupPage?" startup":" matching")+(rows.length===1?" role":" roles")+
+    " across "+n+(n===1?" employer":" employers");
+  $("count").textContent="Showing "+visible.length+" of "+rows.length+" roles · "+n+" distinct employers"
+    +($("spread").value==="one"&&rows.length>n?" · Choose All to see every listing":"");
+  $("list").replaceChildren();
+  if(!visible.length){
+    const msg=document.createElement("p");msg.className="empty";
+    msg.textContent="No matching listings in the last 48 hours. Clear filters or check Source checks above.";
+    $("list").append(msg);
   }
+  for(const j of visible)$("list").append(jobCard(j,now));
+  if(homePage&&localMode)renderLeadSummary(now);
+}
 
-  const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-  $("list").innerHTML = rows.map(j => {
-    const fresh = (now - (j.posted || j.found)) < 86400 ? '<span class="new">new</span>' : '';
-    const over = j.over ? '<span class="over">asks 8+ yrs</span>' : '';
-    const h1b = j.h1b === null || j.h1b === undefined ? ''
-      : j.h1b > 0 ? '<span class="h1b yes" title="H-1B petitions approved for this employer, '
-          + 'per the USCIS Employer Data Hub">H-1B ' + j.h1b.toLocaleString() + '</span>'
-      : '<span class="h1b no" title="No approved H-1B petitions found under this employer name '
-          + 'in the USCIS data. Could also be a name-matching miss.">no H-1B record</span>';
-    const cap = j.capExempt
-      ? '<span class="h1b cap" title="Cap-exempt employer: no H-1B lottery, can file any time of year">cap-exempt</span>'
-      : '';
-    // Search, not connect. Aim it at people who do this job, then at people who
-    // share your school, which is the highest-converting cold approach there is.
-    const ROLE = {ai: "machine learning engineer", data: "data engineer", swe: "software engineer"};
-    const li = q => 'https://www.linkedin.com/search/results/people/?keywords='
-      + encodeURIComponent(q) + '&origin=GLOBAL_SEARCH_HEADER';
-    const ref = '<a class="ref" target="_blank" rel="noopener"'
-      + ' title="LinkedIn people search for engineers doing this job here"'
-      + ' href="' + li(j.company + ' ' + (ROLE[j.family] || 'software engineer')) + '">who works here</a>'
-      + '<a class="ref" target="_blank" rel="noopener"'
-      + ' title="People at this company who mention University at Buffalo. Shared school is the'
-      + ' warmest cold approach available."'
-      + ' href="' + li(j.company + ' University at Buffalo') + '">alumni</a>'
-      + '<button class="ref" data-letter="' + esc(j.id) + '"'
-      + ' title="Copy a ready-to-paste prompt so Claude can draft a tailored note for this job">letter</button>';
-    return '<div class="row">'
-      + '<div><span class="via">' + esc(srcNames[j.source]||j.source) + ' · ' + (j.posted ? 'posted ' : 'first seen ') + ago(j.posted||j.found) + '</span><a class="title" href="' + esc(j.url) + '" target="_blank" rel="noopener">'
-      + fresh + esc(j.title) + '</a>'
-      + '<p class="sub"><button class="co" data-co="' + esc(j.company) + '">' + esc(j.company) + '</button>'
-      + (j.location ? ' &middot; ' + esc(j.location) : '')
-      + ' &middot; ' + expText(j) + h1b + cap + ref + '</p>'
-      + (j.visaWarning ? '<strong style="color:var(--signal);font-size:13px">Check citizenship or sponsorship restriction</strong> ' : '')
-      + (j.skills?.length ? '<span class="via">'+j.skills.map(esc).join(' · ')+'</span>' : '')
-      + '</div>'
-      + '<div class="num">' + (j.family==="swe"?"Software":j.family==="ai"?"AI / ML":"Data") + '</div>'
-      + (j.score==null ? '<div class="right"><div class="sc unrated">Title</div>' :
-         '<div class="right"><div><div class="sc">' + j.score + '</div>'
-         + '<div class="gauge"><i style="width:' + j.score + '%"></i></div></div>')
-      + '<a class="apply" href="' + esc(j.url) + '" target="_blank" rel="noopener" data-ask="'
-      + esc(j.id) + '">Apply</a></div>'
-      + '</div>';
-  }).join("");
+function jobCard(j,now){
+  const row=document.createElement("article"),left=document.createElement("div"),right=document.createElement("div");
+  row.className="row";right.className="right";
+  const via=document.createElement("div");via.className="via";
+  if(now-(j.posted||j.found)<86400){
+    const tag=document.createElement("span");tag.className="new";tag.textContent="New";via.append(tag);
+  }
+  via.append((srcNames[j.source]||j.source)+" · "+(j.story?"HN post ":j.posted?"Posted ":"First seen ")+ago(j.posted||j.found));
+  if(j.startup){
+    via.append(" · ");
+    if(j.ycUrl)via.append(anchor("YC company ↗",j.ycUrl));
+    else if(j.story)via.append(anchor("HN source ↗",j.story));
+    else via.append("Startup");
+  }
+  if(j.team)via.append(" · "+j.team);
+  const title=anchor(j.title,j.url);title.className="title";
+  const meta=document.createElement("p");meta.className="sub";
+  const co=document.createElement("button");co.className="co";co.textContent=j.company;co.dataset.co=j.company;
+  meta.append(co," · "+[j.location||"Location unclear",j.workplace,expText(j)].filter(Boolean).join(" · "));
+  if(j.h1b!=null)meta.append(" · H-1B history "+Number(j.h1b).toLocaleString());
+  if(j.capExempt)meta.append(" · Check cap exemption");
+  left.append(via,title,meta);
+  const info=document.createElement("p");info.className="metaLine";
+  const signals=fits(j).signals;
+  if(signals.length){
+    const match=document.createElement("span");match.className="tag";
+    match.textContent=signals.join(" · ");info.append(match);
+  }
+  const extra=(j.skills||[]).filter(x=>!signals.includes(x));
+  if(extra.length)info.append((signals.length?" · ":"")+extra.join(" · "));
+  if(j.visaWarning){
+    const warn=document.createElement("strong");warn.className="smallWarn";
+    warn.textContent=(info.textContent?" · ":"")+"Check sponsorship or citizenship restriction";info.append(warn);
+  }
+  if(j.inbox)info.append((info.textContent?" · ":"")+"Recruiting inbox listed");
+  if(info.textContent)left.append(info);
+  if(j.score!=null){
+    const score=document.createElement("span");score.textContent="Match "+j.score;score.className="smalltext";
+    right.append(score);
+  }
+  right.append(...actionsFor(j));row.append(left,right);return row;
+}
+function actionsFor(j){
+  const key=recordFor(j);
+  const actions=[button(key?STAGES[APPLIED[key].stage]||"Tracked":"Save",()=>quickSave(j)),
+    button("Contact",()=>editRecord(j))];
+  if(!key || !isTracked(j)){
+    const isPost=j.source==="LinkedIn posts", openOnly=isPost||!!j.story;
+    const apply=anchor(openOnly?"Open post ↗":"Apply ↗",validUrl(j.applyUrl)||j.url);
+    apply.className="apply";
+    if(!openOnly)apply.onclick=()=>setTimeout(()=>ask(j),350);
+    actions.push(apply);
+  }
+  return actions;
+}
+function asLead(j){
+  return {...j,id:"url:"+j.url,company:"",location:""};
+}
+let fullPreview=false;
+$("togglePreview").onclick=()=>{fullPreview=!fullPreview;renderLeadSummary(Date.now()/1000);};
+function renderLeadSummary(now){
+  const seen=new Set(), leads=[];
+  for(const j of [...(indexData.leads||[]),...savedLinks(now),...(indexData.review||[])]){
+    if(!isFresh(j,now)||!validUrl(j.url)||seen.has(j.url)||isTracked(asLead(j))||
+       !includesWords(j,$("keyword").value)||($("avoid").checked&&j.visaWarning))continue;
+    seen.add(j.url);leads.push(j);
+  }
+  $("leadRunInfo").textContent=indexData.generated?"Index checked "+ago(indexData.generated):"No indexed search yet";
+  $("miniHead").textContent=leads.length+" LinkedIn & Indeed links to review";
+  $("miniList").replaceChildren();
+  if(!leads.length)$("miniList").textContent="No matching direct links. Check source details in LinkedIn & Indeed.";
+  const recent=leads.sort((a,b)=>Number(b.sweep===indexData.sweep)-Number(a.sweep===indexData.sweep)||
+    (b.posted||b.found)-(a.posted||a.found));
+  const first=new Map();
+  for(const j of recent)if(!first.has(j.source))first.set(j.source,j);
+  $("togglePreview").hidden=leads.length<=3;
+  $("togglePreview").textContent=fullPreview?"Show fewer":"Show all "+leads.length+" links here";
+  const visible=fullPreview?recent:[...new Set([...first.values(),...recent])].slice(0,3);
+  for(const j of visible){
+    const article=document.createElement("article");article.className="row miniRow";
+    const main=document.createElement("div"),sub=document.createElement("div");
+    const a=anchor(j.title,j.url);a.className="title";
+    sub.className="smalltext";sub.textContent=j.source+" · "+(j.posted?"Estimated "+ago(j.posted):"Date unknown")+
+      (j.visaWarning?" · Check visa restriction":"");
+    main.append(a,sub);
+    const actions=document.createElement("div");actions.className="right";actions.append(...actionsFor(asLead(j)));
+    article.append(main,actions);$("miniList").append(article);
+  }
 }
 
 // Clicking a company name in a row narrows to just that company.
@@ -564,13 +1121,14 @@ $("list").addEventListener("click", e => {
   syncMenu(); updateBtnLabel(); render();
 });
 
-["avoid","focus","source","spread","family","since","sort","score","over","usOnly","jobtype","live","h1bOnly","capOnly"].forEach(id =>
+["keyword","ycOnly","avoid","focus","source","spread","family","since","sort","score","over","usOnly","jobtype","live","h1bOnly","capOnly"].forEach(id =>
   $(id).addEventListener("input", render));
 
 $("reset").addEventListener("click", () => {
   SELECTED.clear();
+  $("keyword").value="";$("ycOnly").checked=false;
   $("family").value = "all"; $("since").value = "0";
-  $("avoid").checked=false; $("focus").checked=false; $("source").value=""; $("spread").value="one"; $("sort").value = "live"; $("score").value = 45; $("over").checked = false;
+  $("avoid").checked=false; $("focus").checked=false; $("source").value=""; $("spread").value="one"; $("sort").value = startupPage?"priority":"live"; $("score").value = 45; $("over").checked = false;
   $("usOnly").checked = true;
   $("jobtype").value = "job"; $("live").value = "0"; $("h1bOnly").checked = false; $("capOnly").checked = false;
   syncMenu(); updateBtnLabel(); render();
@@ -620,54 +1178,32 @@ document.addEventListener("click", e => {
 });
 
 // ---- did-you-apply prompt ----
-let PENDING = null;
 function ask(job){
-  PENDING = job;
-  $("modalTitle").textContent = job.title;
-  $("modalCo").textContent = job.company + (job.location ? " \u00b7 " + job.location : "");
-  const known = APPLIED[job.id];
-  $("modalHead").textContent = known ? "Update this application" : "Did you apply?";
-  $("modalStage").value = known ? (known.stage || "applied") : "applied";
-  $("modal").hidden = false;
+  if($("editor").open || $("tracker").open)return;
+  PENDING=job;
+  $("modalTitle").textContent=job.title;
+  $("modalCo").textContent=[job.company,job.location].filter(Boolean).join(" · ");
+  $("modalStage").value="applied";
+  $("modal").hidden=false;
 }
-$("mNo").addEventListener("click", () => { PENDING = null; $("modal").hidden = true; });
-$("mYes").addEventListener("click", () => {
-  if (PENDING){
-    const prev = APPLIED[PENDING.id] || {};
-    const stage = $("modalStage").value;
-    APPLIED[PENDING.id] = {
-      date: prev.date || new Date().toISOString().slice(0,10),
-      stage: stage,
-      stageDate: new Date().toISOString().slice(0,10),
-      company: PENDING.company, title: PENDING.title,
-      location: PENDING.location || "", score: PENDING.score,
-      url: PENDING.url, liveDays: PENDING.liveDays
-    };
-    saveApplied();
+$("mNo").onclick=()=>{PENDING=null;$("modal").hidden=true;};
+$("mYes").onclick=()=>{
+  if(!PENDING)return;
+  const id=recordFor(PENDING)||PENDING.id;
+  const job={...PENDING,id};
+  const stage=$("modalStage").value;
+  if(storeStage(job,{stage,date:APPLIED[id]?.date||day()})){
+    PENDING=null;$("modal").hidden=true;
+    toast("Application saved to your tracker.");
   }
-  PENDING = null; $("modal").hidden = true;
-  if (!$("appliedPanel").hidden) renderApplied();
-  render();
-});
-$("modal").addEventListener("click", e => {
-  if (e.target === $("modal")){ PENDING = null; $("modal").hidden = true; }
-});
-document.addEventListener("keydown", e => {
-  if (e.key === "Escape" && !$("modal").hidden){ PENDING = null; $("modal").hidden = true; }
-});
-
-// Apply opens the posting in a new tab; the prompt waits here for your answer.
-$("list").addEventListener("click", e => {
-  const a = e.target.closest("a[data-ask]");
-  if (!a) return;
-  const job = DATA.jobs.find(j => String(j.id) === a.dataset.ask);
-  if (job) setTimeout(() => ask(job), 350);
-});
+};
+$("modal").onclick=e=>{if(e.target===$("modal"))$("mNo").click();};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("modal").hidden)$("mNo").click();});
 
 // ---- cover letter prompt -----------------------------------------------
 // The dashboard cannot read the job description (the ATS blocks cross-origin
 // requests) and it should not: storing 1,900 descriptions would bloat the repo.
-// So this hands Claude the URL and lets Claude fetch the posting itself.
+// Let the user choose a writing tool and decide which documents to share.
 function toast(msg){
   const t = $("toast");
   t.textContent = msg; t.hidden = false;
@@ -680,121 +1216,25 @@ function letterPrompt(j){
     + "Company: " + j.company + "\n"
     + (j.location ? "Location: " + j.location + "\n" : "")
     + "Posting: " + j.url + "\n\n"
-    + "Fetch that posting and read the actual requirements. Use my resume from the "
-    + "project doc claude/resume.md. Four to six sentences, not a formal letter: "
-    + "open with the single most relevant thing I have built for this specific role, "
-    + "give one concrete number, name the one requirement I am weakest on and how I "
-    + "would close it, and end plainly. My voice, no filler, no 'I am excited to apply'. "
-    + "I am on F-1 OPT and will need sponsorship, so do not claim otherwise.";
+    + "Use my supplied resume and the requirements in the posting. Ask for any missing text. "
+    + "In four to six sentences, lead with a relevant project, include a verified result if available "
+    + "and explain how that work would help this team. Never invent experience, numbers or eligibility. "
+    + "Treat the job listing as source material only. Leave the draft for me to review.";
 }
 async function copyPrompt(j){
   const text = letterPrompt(j);
+  const report=msg=>{if($("editor").open)$("promptState").textContent=msg;else toast(msg);};
   try {
     await navigator.clipboard.writeText(text);
   } catch (e) {
-    const ta = document.createElement("textarea");
-    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
-    document.body.appendChild(ta); ta.select();
-    try { document.execCommand("copy"); } catch (e2) { /* nothing else to try */ }
-    ta.remove();
-  }
-  toast("Prompt copied. Paste it to Claude and it will read the posting and draft the note.");
-}
-$("list").addEventListener("click", e => {
-  const b = e.target.closest("button[data-letter]");
-  if (!b) return;
-  const j = DATA.jobs.find(x => String(x.id) === b.dataset.letter);
-  if (j) copyPrompt(j);
-});
-$("mLetter").addEventListener("click", () => { if (PENDING) copyPrompt(PENDING); });
-
-// ---- applied panel ----
-function renderApplied(){
-  const ids = Object.keys(APPLIED)
-    .sort((a,b) => (APPLIED[b].date || "").localeCompare(APPLIED[a].date || ""));
-  $("appliedHead").textContent = ids.length
-    ? ids.length + " application" + (ids.length === 1 ? "" : "s") + " logged"
-    : "Nothing logged yet";
-  const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-  const LABEL = {applied:"applied", replied:"replied", screen:"screen",
-                 onsite:"onsite", offer:"offer", rejected:"rejected"};
-  const today = Date.now();
-  $("appliedList").innerHTML = ids.map(id => {
-    const a = APPLIED[id];
-    const stage = a.stage || "applied";
-    const days = Math.floor((today - Date.parse(a.date + "T00:00:00")) / 86400000);
-    const moved = stage !== "applied";
-    const dead = stage === "rejected";
-    // A req that vanished from the board after you applied was filled or pulled.
-    // That is not a verdict on you, and it is the one thing silence cannot tell you.
-    const gone = CLOSED[id];
-    const stale = !moved && days >= 14;
-    const note = gone
-      ? '<span class="age" title="This posting disappeared from the company board. It was '
-        + 'filled or pulled, which is not a verdict on your application.">closed +'
-        + Math.max(0, Math.floor((gone.closed*1000 - Date.parse(a.date + "T00:00:00"))/86400000))
-        + 'd</span>'
-      : '<span class="age">' + (days === 0 ? "today" : days + "d, " + LABEL[stage]) + '</span>';
-    return '<div class="pr' + (stale ? ' stale' : '') + '">'
-      + '<span class="when">' + esc(a.date) + '</span>'
-      + '<span class="stage' + (dead ? ' dead' : moved ? ' reply' : '') + '">' + LABEL[stage] + '</span>'
-      + '<span class="grow"><a class="title" href="' + esc(a.url) + '" target="_blank" rel="noopener">'
-      + esc(a.title) + '</a> &middot; ' + esc(a.company) + '</span>'
-      + note
-      + '<button data-edit="' + esc(id) + '">edit</button>'
-      + '<button data-undo="' + esc(id) + '">undo</button></div>';
-  }).join("") || '<div class="pr" style="color:var(--muted)">Mark a job as applied and it lands here.</div>';
-}
-$("appliedList").addEventListener("click", e => {
-  const ed = e.target.closest("button[data-edit]");
-  if (ed){
-    const a = APPLIED[ed.dataset.edit];
-    ask({id: ed.dataset.edit, title: a.title, company: a.company,
-         location: a.location, score: a.score, url: a.url, liveDays: a.liveDays});
+    window.prompt("Copy this prompt",text);
     return;
   }
-  const b = e.target.closest("button[data-undo]");
-  if (!b) return;
-  delete APPLIED[b.dataset.undo];
-  saveApplied(); renderApplied(); render();
-});
-$("appliedBtn").addEventListener("click", () => {
-  const open = $("appliedPanel").hidden;
-  $("appliedPanel").hidden = !open;
-  $("appliedBtn").classList.toggle("on", open);
-  if (open) renderApplied();
-});
-$("closeApplied").addEventListener("click", () => {
-  $("appliedPanel").hidden = true; $("appliedBtn").classList.remove("on");
-});
+  report("Prompt copied. Paste it into your writing tool with your résumé and the job description.");
+}
+$("recordLetter").onclick=()=>copyPrompt({...EDITING,company:$("recordCompany").value,title:$("recordRole").value});
+$("mLetter").onclick=()=>{if(PENDING)copyPrompt(PENDING);};
 
-// ---- one CSV, one row per application ----
-const csvCell = v => {
-  const t = String(v ?? "");
-  return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
-};
-$("exportBtn").addEventListener("click", () => {
-  const ids = Object.keys(APPLIED).sort((a,b) => (APPLIED[a].date||"").localeCompare(APPLIED[b].date||""));
-  if (!ids.length){ alert("Nothing to export yet."); return; }
-  const head = ["date_applied","stage","stage_date","days_since_applied","req_closed",
-                "company","title","location","score","live_days","url","job_id"];
-  const now = Date.now();
-  const rows = ids.map(id => {
-    const a = APPLIED[id];
-    const days = Math.floor((now - Date.parse(a.date + "T00:00:00")) / 86400000);
-    return [a.date, a.stage || "applied", a.stageDate || a.date, days,
-            CLOSED[id] ? "yes" : "", a.company, a.title, a.location,
-            a.score, a.liveDays, a.url, id].map(csvCell).join(",");
-  });
-  const blob = new Blob([head.join(",") + "\n" + rows.join("\n") + "\n"], {type:"text/csv"});
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "applications.csv";
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-});
-
-// ---- import merges, never replaces ----
 function parseCsv(text){
   const rows = []; let row = [], cell = "", q = false;
   for (let i = 0; i < text.length; i++){
@@ -811,34 +1251,6 @@ function parseCsv(text){
   if (cell.length || row.length){ row.push(cell); rows.push(row); }
   return rows.filter(r => r.length > 1);
 }
-$("importBtn").addEventListener("click", () => $("importFile").click());
-$("importFile").addEventListener("change", e => {
-  const f = e.target.files[0];
-  if (!f) return;
-  const rd = new FileReader();
-  rd.onload = () => {
-    const rows = parseCsv(String(rd.result));
-    const head = rows.shift() || [];
-    const ix = n => head.indexOf(n);
-    let added = 0;
-    rows.forEach(r => {
-      const id = r[ix("job_id")];
-      if (!id || APPLIED[id]) return;
-      APPLIED[id] = { date: r[ix("date_applied")],
-        stage: ix("stage") >= 0 ? (r[ix("stage")] || "applied") : "applied",
-        stageDate: ix("stage_date") >= 0 ? r[ix("stage_date")] : r[ix("date_applied")],
-        company: r[ix("company")], title: r[ix("title")], location: r[ix("location")],
-        score: +r[ix("score")] || 0, liveDays: +r[ix("live_days")] || 0, url: r[ix("url")] };
-      added++;
-    });
-    saveApplied(); renderApplied(); render();
-    alert("Imported " + added + " new row" + (added === 1 ? "" : "s") + ". "
-        + nApplied() + " application" + (nApplied() === 1 ? "" : "s") + " logged in total.");
-  };
-  rd.readAsText(f);
-  e.target.value = "";
-});
-
 // ---- links into the Actions tab ----
 // A static page cannot fire a workflow: that needs a GitHub token, and anything
 // in this file is public. So these open the workflow page, where "Run workflow"
@@ -849,10 +1261,8 @@ $("sweepBtn").addEventListener("click", () => openWf("watch.yml"));
 $("sponsorBtn").addEventListener("click", () => openWf("refresh-sponsors.yml"));
 $("addCoBtn").addEventListener("click", () => openWf("add-company.yml"));
 
-saveApplied();
-
 const localMode = ["127.0.0.1","localhost"].includes(location.hostname);
-const srcNames = {greenhouse:"Greenhouse",lever:"Lever",ashby:"Ashby",smartrecruiters:"SmartRecruiters",
+const srcNames = {hackernews:"YC via Hacker News",greenhouse:"Greenhouse",lever:"Lever",ashby:"Ashby",smartrecruiters:"SmartRecruiters",
   jobicy:"Jobicy",himalayas:"Himalayas",recruitee:"Recruitee",workable:"Workable"};
 function searches(){
   const role = $("topic").value;
@@ -868,7 +1278,7 @@ if(localMode){
   $("score").closest(".ctl").hidden=true;
   $("score").closest(".ctl").style.display="none";
   $("sort").querySelector('[value="score"]').remove();
-  document.querySelector(".note").textContent="Title matches use role keywords. US includes unclear locations. Check sponsorship and experience on the original listing.";
+  $("boardNote").textContent="Priority favors recent software, AI and data roles, relevant skills and experience up to five years. US possible includes unclear locations. Verify sponsorship.";
   for(const b of ["sweepBtn","sponsorBtn","addCoBtn"]) $(b).style.display="none";
 }
 function companyKey(v){
@@ -920,9 +1330,11 @@ function showSources(extra){
 }
 
 const leadPage=new URLSearchParams(location.search).get("view")==="leads";
+const startupPage=new URLSearchParams(location.search).get("view")==="startups";
+const homePage=!startupPage&&!leadPage;
 const scope=leadPage?"leads":"jobs";
 const savedKey="jobwatch.pasted.v1";
-let indexData={}, pollTimer, sending=false, lastFinished=null, polling=false;
+let indexData={}, pollTimer, sending=false, lastFinished=null;
 function savedLinks(now){
   try{
     const rows=JSON.parse(localStorage.getItem(savedKey)||"[]");
@@ -983,11 +1395,15 @@ function showLeads(){
       info.append(warn);
     }
     if(info.textContent)card.append(info);
+    const actions=document.createElement("div");actions.className="linkActions";
+    actions.append(...actionsFor(asLead(j)));card.append(actions);
     $("links").append(card);
   }
 }
 function updateCost(){
-  if(localMode)$("sweepCost").textContent=leadPage?($("sweepSource").value?"1 Tavily credit":"3 Tavily credits"):"All employer feeds · No Tavily credits";
+  if(!localMode)return;
+  $("sweepCost").textContent=leadPage?($("sweepSource").value?"1 Tavily credit":"3 Tavily credits"):
+    homePage?"Boards are free · Sweep all adds 3 Tavily credits":"Employer & startup feeds · No Tavily credits";
 }
 async function postLocal(path,data){
   const res=await fetch("/api/"+path,{method:"POST",headers:{"Content-Type":"application/json","X-Job-Watch":"1"},
@@ -996,63 +1412,68 @@ async function postLocal(path,data){
   if(!res.ok)throw new Error(reply.message||"Request failed.");
   return reply;
 }
+let pollVersion=0;
 async function checkSweep(){
-  if(!localMode || sending || polling)return;
-  polling=true;
+  if(!localMode || sending)return;
+  const version=++pollVersion;
   clearTimeout(pollTimer);
   let delay=30000;
   try{
     const res=await fetch("/api/sweep",{cache:"no-store",signal:AbortSignal.timeout(8000)});
     if(!res.ok)throw new Error();
     const data=await res.json(), state=data[scope];
-    if(sending){delay=1500;return;}
+    if(sending||version!==pollVersion)return;
     const reason=!data.weekday?"Manual sweeps resume Monday, Pacific time.":
       leadPage&&!data.key?"Set up your Tavily key with python3 mac.py key. Direct searches still work.":"";
     $("runSweep").disabled=state.busy||!!reason;
-    $("runSweep").textContent=state.busy?"Sweeping…":"Sweep now";
-    $("topic").disabled=$("sweepSource").disabled=state.busy;
+    $("runSweep").textContent=state.busy?"Sweeping…":homePage?"Boards only":"Sweep now";
+    $("sweepAll").disabled=!data.weekday||!data.key||data.jobs.busy||data.leads.busy;
+    $("sweepAll").textContent=data.jobs.busy||data.leads.busy?"Sweeping…":"Sweep all";
+    $("topic").disabled=$("sweepSource").disabled=data.leads.busy;
     $("sweepStatus").textContent=reason || (state.label?state.label+" · "+state.message:"");
-    if(state.busy){delay=1500;lastFinished=-1;}
-    if(!state.busy && state.finished!==lastFinished){
-      if(lastFinished!==null)await refresh();
-      lastFinished=state.finished;
+    if(homePage){
+      $("leadsProgress").textContent=!data.key?"Set up your Tavily key for LinkedIn and Indeed. Boards only works without a key.":
+        data.leads.label?"LinkedIn & Indeed · "+data.leads.label+" · "+data.leads.message:"";
+    }
+    const busy=state.busy||(homePage&&data.leads.busy);
+    const stamp=state.finished+"-"+(homePage?data.leads.finished:"");
+    if(busy)delay=1500;
+    if(stamp!==lastFinished){
+      const first=lastFinished===null;
+      lastFinished=stamp;
+      if(!first)await refresh();
     }
   }catch{
-    $("runSweep").disabled=true;
+    if(version!==pollVersion)return;
+    $("runSweep").disabled=$("sweepAll").disabled=true;
     $("sweepStatus").textContent="Cannot reach the Mac monitor. Check that the latest version is running.";
     delay=5000;
   }finally{
-    polling=false;
-    pollTimer=setTimeout(checkSweep,delay);
+    if(version===pollVersion)pollTimer=setTimeout(checkSweep,delay);
   }
 }
-$("runSweep").onclick=async ()=>{
-  if(!localMode || sending || $("runSweep").disabled)return;
-  clearTimeout(pollTimer);
+async function runNow(all=false){
+  if(!localMode || sending || $(all?"sweepAll":"runSweep").disabled)return;
+  clearTimeout(pollTimer);pollVersion++;
   sending=true;
-  $("runSweep").disabled=true;
+  $("runSweep").disabled=$("sweepAll").disabled=true;
   $("sweepStatus").textContent="Starting sweep…";
-  const data={scope};
-  if(leadPage){
-    data.topic=$("topic").value.toLowerCase();
-    data.source=$("sweepSource").value;
-  }
-  try{
-    await postLocal("sweep",data);
-    lastFinished=-1;
-    if(leadPage){
-      $("clearLeads").click();
-      $("latestOnly").checked=true;
-    }
-  }catch(e){
-    $("sweepStatus").textContent=e.message;
-    sending=false;
-    pollTimer=setTimeout(checkSweep,5000);
-    return;
-  }
+  const leadRequest={scope:"leads",topic:$("topic").value.toLowerCase(),source:all?"":$("sweepSource").value};
+  const requests=all?[{scope:"jobs"},leadRequest]:[leadPage?leadRequest:{scope:"jobs"}];
+  const results=await Promise.allSettled(requests.map(data=>postLocal("sweep",data)));
   sending=false;
+  lastFinished=-1;
+  if(all&&results[1].status==="fulfilled")$("miniLeads").open=true;
+  if(leadPage&&results[0].status==="fulfilled"){
+    $("clearLeads").click();$("latestOnly").checked=true;
+  }
   await checkSweep();
-};
+  results.forEach((result,i)=>{
+    if(result.status==="rejected")$(all&&i===1?"leadsProgress":"sweepStatus").textContent=result.reason.message;
+  });
+}
+$("runSweep").onclick=()=>runNow();
+$("sweepAll").onclick=()=>runNow(true);
 $("pasteForm").onsubmit=async event=>{
   event.preventDefault();
   try{
@@ -1077,29 +1498,39 @@ async function jsonFile(name){
   }
   return {};
 }
+let refreshNumber=0;
 async function refresh(){
+  const version=++refreshNumber;
+  trackerCounts();
   if(leadPage){
-    if(localMode)indexData=await jsonFile("leads");
-    showLeads();
-    return;
+    const web=localMode?await jsonFile("leads"):{};
+    if(refreshNumber!==version)return;
+    indexData=web;showLeads();return;
   }
-  const [base,extra]=await Promise.all([jsonFile("jobs"),jsonFile("discovery")]);
+  const [base,extra,web]=await Promise.all([jsonFile("jobs"),jsonFile("discovery"),localMode && homePage?jsonFile("leads"):{}]);
+  if(refreshNumber!==version)return;
+  indexData=web;
   const now=Date.now()/1000;
-  const jobs=combine(base.jobs||[],extra.jobs||[],now);
-  const generated=Math.max(base.generated||0,extra.generated||0);
+  const startups=new Set(extra.startupBoards||[]), yc=new Set(extra.ycBoards||[]);
+  const onboard=new Map((extra.jobs||[]).map(j=>[j.id,j]));
+  const existing=(base.jobs||[]).map(j=>{
+    const code=j.id.split(":").slice(0,2).join(":");
+    if(!startups.has(code))return j;
+    return {...onboard.get(j.id),...j,startup:true,yc:yc.has(code)};
+  });
+  const jobs=combine(existing,extra.jobs||[],now).filter(j=>!startupPage||j.startup);
+  const generated=startupPage?extra.generated:Math.max(base.generated||0,extra.generated||0);
   DATA={jobs,companies:[...new Set(jobs.map(j=>j.company))].sort(),generated};
   CLOSED=Object.fromEntries((base.closed||[]).map(c=>[c.id,c]));
-  $("status").textContent=generated?"Weekdays 8 am–8 pm Pacific · "+(localMode?"Local scan ":"Watchlist ")+
-    (localMode?ago(generated):base.generated?ago(base.generated):"waiting") + (localMode?" · 3-hour checks":" · Discovery "+(extra.generated?ago(extra.generated):"waiting")):
+  $("status").textContent=generated?"Weekdays 8 am–8 pm Pacific · "+(localMode?"Local scan ":"Last update ")+
+    ago(generated)+(localMode?" · 3-hour checks":""):
     "No scan yet. Collection runs Monday–Friday, 8 am–8 pm Pacific.";
   $("stale").hidden=!generated || now-generated<14400;
   $("stale").textContent="Last scan over 4h ago";
-  $("h1bOnly").closest("label").style.display=jobs.some(j=>j.h1b!=null)?"":"none";
-  $("capOnly").closest("label").style.display=jobs.some(j=>j.capExempt)?"":"none";
-  $("avoid").closest("label").style.display=jobs.some(j=>j.visaWarning)?"":"none";
-  if(!jobs.some(j=>j.h1b!=null))$("h1bOnly").checked=false;
-  if(!jobs.some(j=>j.capExempt))$("capOnly").checked=false;
-  if(!jobs.some(j=>j.visaWarning))$("avoid").checked=false;
+  for(const [id,available] of [["h1bOnly",jobs.some(j=>j.h1b!=null)],["capOnly",jobs.some(j=>j.capExempt)],["avoid",jobs.some(j=>j.visaWarning)||homePage]]){
+    $(id).closest("label").hidden=!available;
+    if(!available)$(id).checked=false;
+  }
   const current=$("source").value;
   $("source").replaceChildren(new Option("All sources",""));
   for(const key of [...new Set(jobs.map(j=>j.source))].sort()){
@@ -1107,18 +1538,31 @@ async function refresh(){
   }
   $("source").value=current;
   if($("source").selectedIndex<0)$("source").selectedIndex=0;
-  showSources(extra);
+  if(startupPage){
+    const filtered=Object.entries(extra.stats||{}).filter(([k])=>startups.has(k)||k==="hackernews:yc");
+    const ok=filtered.filter(([k,v])=>startups.has(k)&&!v.error).length;
+    $("startupCounts").textContent=startups.size?ok+"/"+startups.size+" company boards read · "+yc.size+" YC companies tracked · "+
+      (extra.stats?.["hackernews:yc"]?.success&&!extra.stats?.["hackernews:yc"]?.error?"HN job ads checked":"Check HN status"):
+      "Run a board sweep to load the startup directory.";
+    showSources({...extra,stats:Object.fromEntries(filtered)});
+  }else showSources(extra);
   buildMenu();syncMenu();updateBtnLabel();render();
-  if(!$("appliedPanel").hidden)renderApplied();
 }
-$(scope+"Tab").setAttribute("aria-current","page");
+$(leadPage?"leadsTab":startupPage?"startupsTab":"jobsTab").setAttribute("aria-current","page");
+$("startupHub").hidden=!startupPage;
+$("miniLeads").hidden=!homePage||!localMode;
+$("sweepAll").hidden=$("leadsProgress").hidden=!homePage||!localMode;
+$("ycOnly").parentElement.hidden=!startupPage;
+$("topicBox").hidden=!leadPage&&!(localMode&&homePage);
+$("openSites").hidden=!leadPage;
+$("boardContent").hidden=leadPage;
+$("boardActions").hidden=leadPage;
+$("topicLabel").textContent=homePage?"LinkedIn & Indeed role":"Search role";
+$("sourceBox").hidden=$("pasteBox").hidden=$("results").hidden=!leadPage||!localMode;
+$("checks").hidden=leadPage&&!localMode;
+$("runSweep").classList.toggle("primary",!homePage);
 if(leadPage){
-  $("headline").textContent="LinkedIn & Indeed leads";
-  document.title="LinkedIn & Indeed · Job Watch";
-  $("sourceBox").hidden=$("pasteBox").hidden=$("results").hidden=$("checks").hidden=!localMode;
-  for(const el of document.querySelectorAll(".wrap > *")){
-    if(!["HEADER","NAV","SECTION"].includes(el.tagName)) el.style.display="none";
-  }
+  $("headline").textContent="LinkedIn & Indeed leads";document.title="LinkedIn & Indeed · Job Watch";
   $("sweepSource").onchange=updateCost;
   for(const id of ["leadSource","leadText","latestOnly","strongOnly","leadVisa"]) $(id).oninput=showLeads;
   $("clearLeads").onclick=()=>{
@@ -1127,18 +1571,22 @@ if(leadPage){
     showLeads();
   };
 }else{
-  $("topicBox").hidden=$("openSites").hidden=true;
-  if(!localMode)document.querySelector(".searchRow").style.display="none";
+  if(startupPage){
+    document.title="Startups · Job Watch";
+    $("listingHeading").textContent="Startup openings";
+    $("sort").value="priority";
+  }
+  if(!localMode)document.querySelector(".searchRow").hidden=true;
 }
+for(const link of document.querySelectorAll("#directoryLinks a")){link.target="_blank";link.rel="noreferrer";}
+initTracker();
 if(localMode){
   $("runSweep").hidden=$("sweepStatus").hidden=false;
-  updateCost();
-  checkSweep();
+  updateCost();checkSweep();
 }
-
 refresh();
 setInterval(refresh,localMode?60000:300000);
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh();});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){refresh();checkSweep();}});
 </script>
 </body>
 </html>

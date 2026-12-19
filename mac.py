@@ -208,9 +208,9 @@ def install():
     APP.mkdir(mode=0o700, exist_ok=True, parents=True)
     PLIST.parent.mkdir(parents=True, exist_ok=True)
     stop()
-    for name in ("mac.py", "companies.txt", "config.toml", "data/boards.json", "docs/index.html",
+    for name in ("mac.py", "companies.txt", "config.toml", "data/boards.json", "data/startups.json", "docs/index.html",
                  "jobwatch/__init__.py", "jobwatch/geo.py", "jobwatch/match.py", "jobwatch/roles.py",
-                 "jobwatch/discovery.py", "jobwatch/leads.py", "sponsors.json"):
+                 "jobwatch/discovery.py", "jobwatch/startups.py", "jobwatch/leads.py", "sponsors.json"):
         src, dest = ROOT / name, APP / name
         if src.is_file() and src != dest:
             dest.parent.mkdir(exist_ok=True, parents=True)

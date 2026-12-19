@@ -14,12 +14,13 @@ from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
-from . import geo, match, roles
+from . import geo, match, roles, startups
 
 ROOT = Path(__file__).resolve().parents[1]
 PT = ZoneInfo("America/Los_Angeles")
 TTL = 48 * 3600
 API = {
+    "hackernews": startups.HN_JOBS,
     "greenhouse": "https://boards-api.greenhouse.io/v1/boards/{}/jobs",
     "lever": "https://api.lever.co/v0/postings/{}?mode=json",
     "ashby": "https://api.ashbyhq.com/posting-api/job-board/{}?includeCompensation=true",
@@ -76,6 +77,9 @@ def fetch(url):
         return json.loads(stream.read(32 * 1024 * 1024))
 
 
+STARTUPS = startups.registry()
+
+
 def boards(local):
     codes = {}
     if local:
@@ -91,6 +95,10 @@ def boards(local):
         if kind not in API or not re.fullmatch(r"[\w-]+", token):
             raise ValueError("Invalid employer board")
         codes.setdefault((kind, token), name)
+    for code, (name, _) in STARTUPS.items():
+        kind, token = code.split(":")
+        codes.setdefault((kind, token), name)
+    codes["hackernews", "yc"] = "YC via Hacker News"
     if local:
         for kind in ("himalayas", "jobicy"):
             codes[kind, "remote"] = kind.title()
@@ -107,8 +115,10 @@ def fields(kind, token, j):
     if kind == "lever":
         return (j["text"], j["categories"].get("location"), j["hostedUrl"], j.get("createdAt"),
                 j.get("descriptionPlain"), j.get("country"))
-    if kind == "ashby":
-        return j["title"], j.get("location"), j["jobUrl"], j.get("publishedAt"), j.get("descriptionPlain"), ""
+    if kind in ("ashby", "hackernews"):
+        locations = [j.get("location")] + [s.get("location") for s in (j.get("secondaryLocations") or [])]
+        where = " · ".join(dict.fromkeys(loc for loc in locations if loc))
+        return j["title"], where, j["jobUrl"], j.get("publishedAt"), j.get("descriptionPlain"), ""
     if kind == "smartrecruiters":
         loc = j.get("location") or {}
         where = loc.get("fullLocation") or ", ".join(filter(None, [loc.get("city"), loc.get("region"), loc.get("country")]))
@@ -127,14 +137,27 @@ NO_VISA = re.compile(
     r"|\bno (?:visa |employment |immigration )?sponsorship (?:is |will be )?(?:available|provided|offered)"
     r"|\bsponsorship (?:of new applicants [^.]{0,150})?(?:is |will be )?not (?:available|provided|offered|possible)"
     r"|\b(?:must be (?:a )?|only )u\.?s\.? citizens?\b", re.I)
-SKILLS = re.compile(r"\b(?:java|python|kafka|kubernetes|fastapi|spark|airflow|snowflake|postgresql|aws|pytorch|spring boot|sql|rag|llms?|docker|dbt|mysql|redis)\b", re.I)
+SKILLS = re.compile(r"\b(?:java|python|kafka|kubernetes|gcp|bigquery|vllm|tensorflow|fastapi|spark|airflow|snowflake|postgresql|aws|pytorch|spring boot|sql|rag|llms?|docker|dbt|mysql|redis)\b", re.I)
+VESTING = re.compile(r"\b(?:equity|stock|vesting|vested|options)\b[^.!?]{0,40}?\b(?:over |for )?\d+\s+years?\b", re.I)
+
+
+def required_years(text, title, startup):
+    # Do not interpret stock vesting as work experience or infer seniority
+    # from an employer's generic "Member of Technical Staff" title.
+    if startup:
+        title = re.sub(r"\bmember of technical staff\b", "", title, flags=re.I)
+    return match.parse_experience(VESTING.sub(" ", text), title)
 
 
 def enrich(row, desc, settings):
     text = re.sub(r"\s+", " ", clean(html.unescape(desc or ""))).replace("’", "'")
     row["visaWarning"] = bool(NO_VISA.search(text))
-    row["skills"] = sorted(set(t.upper() for t in SKILLS.findall(text)))[:7]
-    row["expMin"], row["expMax"] = match.parse_experience(text, row["title"])
+    if row.get("source") in {"greenhouse", "ashby", "lever"}:
+        mailbox = startups.recruiting_inbox(text)
+        if mailbox:
+            row["inbox"] = mailbox
+    row["skills"] = sorted(set(t.upper() for t in SKILLS.findall(text)))
+    row["expMin"], row["expMax"] = required_years(text, row["title"], row.get("startup"))
     row["over"] = not match.within_ceiling(row["expMin"], settings["max_years_experience"])
 
 
@@ -148,6 +171,8 @@ def details(jobs, existing, reader, settings, stats, *, manual=False):
         if prior.get("detail"):
             for field in ("detail", "expMin", "expMax", "over", "visaWarning", "skills"):
                 j[field] = prior[field]
+            if prior.get("inbox"):
+                j["inbox"] = prior["inbox"]
             continue
         if not remaining or not in_window(time.time(), manual=manual):
             break
@@ -177,6 +202,8 @@ def extract(board, data, now, settings, sponsors):
         raise ValueError("Invalid feed")
     stats = dict(total=len(rows), undated=0, invalid=0, fresh=0, matches=0)
     found = []
+    code = f"{kind}:{token}"
+    startup = STARTUPS.get(code)
     for j in rows:
         try:
             if j.get("isListed") is False:
@@ -191,28 +218,60 @@ def extract(board, data, now, settings, sponsors):
             stats["fresh"] += 1
             title, loc = clean(title), clean(loc)
             family = match.title_family(title)
-            if family not in settings["role_families"] or match.TOO_SENIOR.search(title):
+            if ((startup or kind == "hackernews") and not family
+                    and not match.NOT_ENGINEERING.search(title) and startups.ROLE.search(title)):
+                family = "swe"
+            senior_title = title
+            if startup or kind == "hackernews":
+                # Some startups use this as a generic engineering title.
+                senior_title = re.sub(r"\bmember of technical staff\b", "", title, flags=re.I)
+            if family not in settings["role_families"] or match.TOO_SENIOR.search(senior_title):
                 continue
             if re.search(r"\b(?:electrical|analog design|mechanical|pre[- ]?sales|extern)\b", title, re.I):
                 continue
             if family == "ai" and not re.search(r"engineer|scientist|developer|research|mlops|programmer", title, re.I):
                 continue
-            if not url or urlsplit(url).scheme != "https" or not urlsplit(url).hostname:
+            if (not url or urlsplit(url).scheme != "https" or not urlsplit(url).hostname
+                    or urlsplit(url).username is not None or "\\" in url):
                 stats["invalid"] += 1
                 continue
-            lo, hi = match.parse_experience(clean(desc), title)
+            lo, hi = required_years(clean(desc), title, startup or kind == "hackernews")
             uid = f"{kind}:{token}:" + str(j.get("id") or j.get("guid") or url)
             us = country.upper() == "US" if country else geo.is_us(loc)
+            if kind == "ashby" and not j.get("secondaryLocations"):
+                address = (j.get("address") or {}).get("postalAddress") or {}
+                if address.get("addressCountry"):
+                    us = geo.is_us(loc + " " + address["addressCountry"])
             company = clean(j.get("companyName") or name)
-            found.append(dict(id=uid, company=company, title=title, location=loc, url=url,
+            item = dict(id=uid, company=company, title=title, location=loc, url=url,
                               posted=posted, expires=expires, found=now, family=family, source=kind,
                               score=None, expMin=lo, expMax=hi, liveDays=(now-posted)//86400,
                               over=not match.within_ceiling(lo, settings["max_years_experience"]),
                               us=us, intern=roles.is_intern(title),
                               h1b=sponsors.get(token, {}).get("approvals"),
-                              capExempt=f"{kind}:{token}" in settings.get("cap_exempt", [])))
+                              capExempt=f"{kind}:{token}" in settings.get("cap_exempt", []))
+            if startup or kind == "hackernews":
+                item.update(startup=True, yc=bool(kind == "hackernews" or startup[1]))
+                if startup and startup[1]:
+                    item["ycUrl"] = "https://www.ycombinator.com/companies/" + startup[1]
+            if kind == "hackernews":
+                item.update(story=j["story"], batch=j["batch"])
+                link = urlsplit(url)
+                slug = re.match(r"^/companies/([a-z0-9-]+)(?:/|$)", link.path)
+                if link.hostname in {"www.ycombinator.com", "ycombinator.com"} and slug:
+                    item["ycUrl"] = "https://www.ycombinator.com/companies/" + slug[1]
+            if kind == "ashby":
+                # Accept only the matching Ashby application URL for this role.
+                apply = j.get("applyUrl")
+                if apply == url.rstrip("/") + "/application" and urlsplit(url).hostname == "jobs.ashbyhq.com":
+                    item["applyUrl"] = apply
+                item["team"] = clean(j.get("team") or j.get("department") or "")[:80]
+                item["remote"] = j.get("isRemote") is True
+                item["workplace"] = {"OnSite": "On-site", "Remote": "Remote", "Hybrid": "Hybrid"}.get(
+                    j.get("workplaceType"), "Remote" if item["remote"] else "")
             if desc:
-                enrich(found[-1], desc, settings)
+                enrich(item, desc, settings)
+            found.append(item)
         except (KeyError, ValueError, TypeError, AttributeError):
             stats["invalid"] += 1
     if rows and stats["invalid"] == len(rows):
@@ -230,6 +289,7 @@ def collect(local=False, directory=None, reader=fetch, *, manual=False):
     previous = read_json(path, {})
     settings = tomllib.loads((ROOT / "config.toml").read_text())["match"]
     sponsors = read_json(ROOT / "sponsors.json", {})
+    sponsors = sponsors.get("companies", sponsors)
     existing = {j["id"]: j for j in previous.get("jobs", []) if active(j, now)}
     stats, jobs = {}, {}
     def process(board):
@@ -246,6 +306,8 @@ def collect(local=False, directory=None, reader=fetch, *, manual=False):
                 return code, None, dict(error="window ended", success=last)
             url = API[kind].format(token)
             data = reader(url)
+            if kind == "hackernews":
+                data = startups.story_jobs(data, reader, now, TTL, lambda: in_window(time.time(), manual=manual))
             if kind == "himalayas":
                 for _ in range(3):
                     cursor = data.get("nextCursor")
@@ -255,6 +317,8 @@ def collect(local=False, directory=None, reader=fetch, *, manual=False):
                     data["jobs"].extend(more["jobs"])
                     data["nextCursor"] = more.get("nextCursor")
             items, status = extract(board, data, now, settings, sponsors)
+            if kind == "hackernews":
+                status.update(detailErrors=data["failures"], checked=data["checked"])
             return code, items, dict(status, success=now)
         except Exception as e:
             return code, None, dict(error=str(getattr(e, "code", type(e).__name__)), success=last)
@@ -262,18 +326,23 @@ def collect(local=False, directory=None, reader=fetch, *, manual=False):
     with ThreadPoolExecutor(max_workers=6) as pool:
         for code, items, status in pool.map(process, boards(local)):
             stats[code] = status
-            if items is None or code.endswith(":remote") or code.startswith("smartrecruiters:"):
+            if (items is None or code.endswith(":remote") or code.startswith("smartrecruiters:")
+                    or (code == "hackernews:yc" and status.get("detailErrors"))):
                 for key, j in existing.items():
                     if key.startswith(code + ":"):
                         jobs[key] = j
             for item in items or []:
                 item["found"] = existing.get(item["id"], {}).get("found", now)
                 jobs[item["id"]] = item
-    result = dict(generated=now, jobs=list(jobs.values()), stats=stats)
+    result = dict(generated=now, jobs=list(jobs.values()), stats=stats,
+                  startupBoards=list(STARTUPS), ycBoards=[k for k, (_, slug) in STARTUPS.items() if slug])
     if local:
         save(path, result)
         details(jobs, existing, reader, settings, stats, manual=manual)
         result["jobs"] = [j for j in result["jobs"] if active(j, time.time())]
+    if not local:
+        for j in result["jobs"]:
+            j.pop("inbox", None)
     save(path, result)
     errors = sum("error" in v for v in stats.values())
     print(f"{len(stats)-errors}/{len(stats)} feeds read, {len(jobs)} active role matches, "

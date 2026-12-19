@@ -1,14 +1,14 @@
 # job-watcher
 
 **Start with [Mac and GitHub setup](SETUP.md)** for the weekday schedule, extra boards,
-private hiring leads, and the 48-hour dashboard. The original watchlist still uses
+private hiring leads, and the 48-hour dashboard. On the Mac, **All jobs → Sweep all** runs employer, startup and public-index searches in one click. **Boards only** skips paid searches. **Startups** includes a YC filter. **Tracker** keeps applications, contacts and follow-ups in the current browser. The original watchlist still uses
 the matching and Telegram settings below.
 
 Watches company career boards directly through their public APIs, scores every
 new posting against your résumé, shows the matches on a static page, and pushes
 a Telegram message only for the companies you actually care about.
 
-It never applies to anything. Every Apply button opens the company's own page.
+It never applies to anything. Use Apply to open the original listing or application form. You handle submissions and messages.
 
 ```
 companies.txt  →  ATS APIs  →  title sieve  →  experience sieve  →  match score

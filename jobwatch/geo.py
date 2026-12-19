@@ -70,7 +70,7 @@ _ELSEWHERE = re.compile(
     r"uruguay|montevideo|costa\s+rica|"
     r"south\s+africa|cape\s+town|johannesburg|nigeria|lagos|kenya|nairobi|"
     r"pakistan|karachi|lahore|bangladesh|dhaka|sri\s+lanka|colombo|"
-    r"emea|apac|latam|anz)\b",
+    r"europe|european union|emea|apac|latam|anz)\b",
     re.I,
 )
 
