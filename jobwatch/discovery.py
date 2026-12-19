@@ -31,9 +31,9 @@ LOCKS = {k: threading.Lock() for k in API}
 LAST = dict.fromkeys(API, 0.0)
 
 
-def in_window(now):
+def in_window(now, *, manual=False):
     local = datetime.fromtimestamp(now, PT)
-    return local.weekday() < 5 and 8 <= local.hour < 20
+    return local.weekday() < 5 and (manual or 8 <= local.hour < 20)
 
 
 def stamp(value):
@@ -138,7 +138,7 @@ def enrich(row, desc, settings):
     row["over"] = not match.within_ceiling(row["expMin"], settings["max_years_experience"])
 
 
-def details(jobs, existing, reader, settings, stats):
+def details(jobs, existing, reader, settings, stats, *, manual=False):
     # Restrict the extra requests to new domestic matches on the local machine.
     remaining = 75
     for j in jobs.values():
@@ -149,7 +149,7 @@ def details(jobs, existing, reader, settings, stats):
             for field in ("detail", "expMin", "expMax", "over", "visaWarning", "skills"):
                 j[field] = prior[field]
             continue
-        if not remaining or not in_window(time.time()):
+        if not remaining or not in_window(time.time(), manual=manual):
             break
         _, token, job_id = j["id"].split(":", 2)
         if not job_id.isdigit():
@@ -221,9 +221,9 @@ def extract(board, data, now, settings, sponsors):
     return found, stats
 
 
-def collect(local=False, directory=None, reader=fetch):
+def collect(local=False, directory=None, reader=fetch, *, manual=False):
     now = int(time.time())
-    if not in_window(now):
+    if not in_window(now, manual=manual):
         print("Outside weekday collection hours (08:00–20:00 Pacific).")
         return
     path = (directory or ROOT / "docs") / "discovery.json"
@@ -242,14 +242,14 @@ def collect(local=False, directory=None, reader=fetch):
             with LOCKS[kind]:
                 time.sleep(max(0, LAST[kind]+0.30-time.monotonic()))
                 LAST[kind] = time.monotonic()
-            if not in_window(time.time()):
+            if not in_window(time.time(), manual=manual):
                 return code, None, dict(error="window ended", success=last)
             url = API[kind].format(token)
             data = reader(url)
             if kind == "himalayas":
                 for _ in range(3):
                     cursor = data.get("nextCursor")
-                    if not cursor or not in_window(time.time()):
+                    if not cursor or not in_window(time.time(), manual=manual):
                         break
                     more = reader(url + "&" + urlencode({"cursor":cursor}))
                     data["jobs"].extend(more["jobs"])
@@ -272,7 +272,7 @@ def collect(local=False, directory=None, reader=fetch):
     result = dict(generated=now, jobs=list(jobs.values()), stats=stats)
     if local:
         save(path, result)
-        details(jobs, existing, reader, settings, stats)
+        details(jobs, existing, reader, settings, stats, manual=manual)
         result["jobs"] = [j for j in result["jobs"] if active(j, time.time())]
     save(path, result)
     errors = sum("error" in v for v in stats.values())

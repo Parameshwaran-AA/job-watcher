@@ -7,26 +7,58 @@ The **GitHub Pages edition** keeps your existing scored watchlist and Telegram s
 ## 1. Install the Mac edition
 
 1. Install the latest stable [Python 3 for macOS](https://www.python.org/downloads/macos/) from python.org. Use Python 3.11 or later. Open **Applications → Python 3.x** and double-click **Install Certificates.command**. Reopen Terminal. Check with `python3 --version`.
-2. [Download the review branch ZIP](https://github.com/Parameshwaran-AA/job-watcher/archive/refs/heads/feature/weekday-job-discovery.zip). After merging, use [main](https://github.com/Parameshwaran-AA/job-watcher/archive/refs/heads/main.zip). In Downloads, double-click the ZIP if Safari did not expand it. Find the extracted folder containing **mac.py**.
-3. In Terminal, type `cd ` including the space. Drag that folder from Finder into Terminal. Press Return.
-4. Run the following command.
+2. If you already have a Git clone, skip to **Update an existing installation**. For the first Git installation, run these commands once. If macOS asks for command line tools, install them and retry.
 
 ```bash
+git clone --single-branch --branch feature/linkedin-indeed-leads-page https://github.com/Parameshwaran-AA/job-watcher.git "$HOME/Downloads/job-watcher-git" &&
+cd "$HOME/Downloads/job-watcher-git" &&
 python3 mac.py install
 ```
 
-5. Bookmark [the local dashboard](http://127.0.0.1:8765/). macOS may ask whether to allow Python to run in the background. The installation uses a user LaunchAgent and needs no administrator privileges. The process starts when you log in. You can close Terminal and your browser.
-6. Keep the Mac plugged in, online, awake and logged in during the collection window. In **System Settings → Battery → Options**, enable **Prevent automatic sleeping on power adapter when the display is off**, if available. Leave the lid open. The display can turn off. [Apple guidance](https://support.apple.com/guide/mac-help/mchlp2995/mac).
-7. Allow several minutes for the first scan. Outside Monday–Friday 8 am to 8 pm Pacific it will wait until the next collection window. For example, 8 am Pacific is 11 am Eastern. Check **Source checks**. The initial list appears before some Greenhouse descriptions finish loading.
+3. Bookmark [the local dashboard](http://127.0.0.1:8765/). macOS may ask whether to allow Python to run in the background. The installation uses a user LaunchAgent and needs no administrator privileges. The process starts when you log in. You can close Terminal and your browser.
+4. Keep the Mac plugged in, online, awake and logged in during the collection window. In **System Settings → Battery → Options**, enable **Prevent automatic sleeping on power adapter when the display is off**, if available. Leave the lid open. The display can turn off. [Apple guidance](https://support.apple.com/guide/mac-help/mchlp2995/mac).
+5. Allow several minutes for the first scan. Automatic collection runs Monday–Friday from 8 am to 8 pm Pacific. You can also start a manual sweep at any hour on a Pacific weekday. For example, 8 am Pacific is 11 am Eastern. Check **Source checks**. The initial list appears before some Greenhouse descriptions finish loading.
+
+### Update an existing installation
+
+Use Terminal in the Git clone. The installed copy in Application Support is a separate folder. If you cloned elsewhere, replace the first path with your clone's location.
+
+```bash
+cd "$HOME/Downloads/job-watcher-git" &&
+git fetch origin feature/linkedin-indeed-leads-page &&
+git switch feature/linkedin-indeed-leads-page &&
+git pull --ff-only origin feature/linkedin-indeed-leads-page &&
+python3 mac.py install
+```
+
+Reload the local dashboard. Your key, search cache and browser history stay in place when using the same browser and address. The installer refreshes bundled configuration files, so keep a copy of any custom settings. If Git reports local changes, review them before updating.
+
+### Sweep now
+
+Open the [Mac dashboard](http://127.0.0.1:8765/). **Sweep now** runs the collection for the page you are on. You can close the tab during a sweep. Keep the Mac awake. Reloading the page, filtering existing links, and opening manual searches do not trigger a paid search.
+
+| Page or selection | What happens | Estimated Tavily credits |
+| --- | --- | --- |
+| Employer listings | Checks configured employer boards and eligible remote feeds. Jobicy and Himalayas reuse recent results for an hour. | 0 |
+| LinkedIn & Indeed leads → LinkedIn posts | Searches for public hiring posts for the selected role. This is the default. | 1 |
+| LinkedIn jobs or Indeed | Searches for job postings from one source. | 1 |
+| All three sources | Runs one search for each source for the same role. | 3 |
+
+- On the [leads page](http://127.0.0.1:8765/?view=leads), choose **Search role** and **Search in**, then click **Sweep now**. One click starts one sweep. The button disables until it finishes. A sweep already running on that page blocks a second one, including from another tab.
+- A manual sweep skips the three-hour wait. Both automatic and manual collection stop on Saturday and Sunday in Pacific time. A manual employer refresh restarts that page’s three-hour clock. A targeted leads sweep leaves the next scheduled rotation intact. Scheduled searches and manual sweeps both use the same Tavily account. Check actual usage in [Tavily](https://app.tavily.com/).
+- The summary reports distinct direct links returned in that run and how many were new. The app selects **Latest sweep only** when you start a manual search and labels first-time links **New**. Uncheck it or use **Clear filters** to see all recent results. Use **All sources** under **Direct links** to filter, or enter terms such as Java or Python. **Dated matches only** keeps links with a recent index date and a recognized role. Posts must also mention hiring. **Hide visa warnings** hides possible restrictions only where text was available. Verify each requirement on the original page.
+- For zero links, check **Source checks**. Hits can include list pages, profiles, duplicates or old results. The Mac requests cached results for direct posting paths and prioritizes US results. Availability varies. Use **Open directly** to search a platform yourself. Check the platform's date and location filters after it opens.
+- If you find a missed post, use **Add a link you found yourself**, paste the direct HTTPS link and optionally the requirements text, then click **Add link**. This works without a key. The Mac processes the excerpt locally without fetching the page. The browser saves the link and inferred fields. It discards the excerpt. Use a direct post or job permalink instead of a shortened link, a profile, or a generic search URL.
+- A dated link expires after 48 hours from its estimated date or first discovery, whichever comes first. Undated and manually added links are marked **Date unknown** and expire 48 hours after discovery or addition. An undated listing could already be old. Expired rows disappear on refresh. Browser storage is pruned when the leads page opens or refreshes. The index keeps a short history of link fingerprints so repeated undated hits cannot continuously reset the clock.
 
 ## 2. Enable automatic searches for posts and job links
 
 1. At [Tavily](https://app.tavily.com/), sign up for a free key. Leave paid billing off. Use a separate key for this app.
 2. In the same Terminal folder, run `python3 mac.py key`. Paste **only the Tavily API key** at the hidden prompt and press Return. Keep it out of GitHub, screenshots, chat and your terminal commands. Never provide a LinkedIn password, cookies or authentication code.
-3. During collection hours the next check begins within about a minute if the collector is idle. Open **Hiring posts & job leads → Source checks**. The check lists returned hits, excluded links, missing dates, unmatched text and any errors. A 401 usually means the key is invalid. For 429 wait for the provider limit to reset. For 434 try the next scheduled run.
+3. During collection hours the next check begins within about a minute if the collector is idle. Open **LinkedIn & Indeed leads → Source checks**. The check lists returned hits, excluded links, missing dates, unmatched text and any errors. A 401 usually means the key is invalid. For 429 wait for the provider limit to reset. For 434 try the next scheduled run.
 4. Every three hours the Mac sends four generic US role searches to Tavily, two for hiring posts, one for LinkedIn Jobs and one for Indeed. They rotate across software, backend, machine learning and data engineering. Four daily batches over 23 weekdays use about 368 basic search credits. Other uses of your key count too. [Pricing](https://docs.tavily.com/documentation/api-credits).
-5. It requests cached results only with [max_age_hours set to -1](https://docs.tavily.com/documentation/api-reference/endpoint/search). The app never loads LinkedIn or Indeed pages automatically. It accepts dated direct post links with role and hiring language, separate LinkedIn job URLs and Indeed viewjob URLs. It excludes profiles and drops undated hits. Index timestamps may reflect updates. Results can be stale, incomplete or empty even when your logged-in feed has posts. The search provider sees your queries. The filter uses US search terms but cannot verify each post's location, author or visa policy.
-6. For network-only content select your role and click **Search LinkedIn posts**. In LinkedIn, confirm **Posts**, **Past 24 hours**, **Latest**. Try another term if needed. These buttons require your click. Keep native job alerts on as an additional source. Ordinary job alert emails are listings and do not reliably contain personal posts.
+5. It requests cached results only with [max_age_hours set to -1](https://docs.tavily.com/documentation/api-reference/endpoint/search). The app never loads LinkedIn or Indeed pages automatically. It uses [path filters](https://docs.tavily.com/documentation/best-practices/best-practices-search) to favor direct posts and job URLs. It excludes profiles and keeps undated direct links for review. Index timestamps may reflect updates. Results can be stale, incomplete or empty even when your logged-in feed has posts. The search provider sees your queries. The filter uses US search terms but cannot verify each post's location, author or visa policy.
+6. For network-only content select your role and click **Open directly → LinkedIn posts**. In LinkedIn, confirm **Posts**, **Past 24 hours**, **Latest**. Try another term if needed. These buttons require your click. Keep native job alerts on as an additional source. Ordinary job alert emails are listings and do not reliably contain personal posts.
 
 ## 3. Review jobs and apply
 
@@ -48,7 +80,6 @@ python3 mac.py status
 
 - The dashboard listens on 127.0.0.1 port 8765 only. It is for a trusted, single-user Mac. Other processes on the Mac can reach it. The search key is in a plain local file accessible to your user, outside the served files. Review **monitor.log** in that folder for setup errors. A certificate failure usually means the python.org certificate step was missed. A port error means another app is already using 8765.
 - Run `python3 mac.py forget` to remove the local key and indexed leads. Revoke the key in Tavily to invalidate it. Run `python3 mac.py uninstall` to stop and remove the login agent and clear the key and indexed leads. You can then move the remaining JobWatcher folder to Trash. Browser records remain separate.
-- To upgrade, extract the new source ZIP and run `python3 mac.py install` from the new folder. It replaces application files and bundled settings, preserving the key and local caches. Back up custom changes before updating.
 - Keep your Python installation available. The LaunchAgent uses the interpreter that ran the installer. The local scheduler checks the clock once a minute and collects at most once every three hours during the weekday window. Missed windows are skipped. No LinkedIn browser tab is needed.
 
 ## 5. Update the public GitHub page
@@ -67,4 +98,4 @@ A future phase can prepare tailored drafts and track which application questions
 
 ## Developer verification
 
-Run `python3 tests/test_discovery.py` and, after installing the watchlist dependencies, `python3 tests/test_pipeline.py`. These tests send no applications or messages.
+Run `python3 tests/test_sweep.py`, `python3 tests/test_discovery.py` and, after installing the watchlist dependencies, `python3 tests/test_pipeline.py`. These tests send no applications or messages.

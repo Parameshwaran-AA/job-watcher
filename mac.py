@@ -17,7 +17,7 @@ if sys.version_info < (3, 11):
     raise SystemExit("Install Python 3.11 or later from python.org, then reopen Terminal.")
 
 from jobwatch.discovery import collect, in_window, read_json
-from jobwatch.leads import lookup
+from jobwatch.leads import INTERVAL, MANUAL_TOPICS, SOURCES, lookup, resolve, review_link
 
 ROOT = Path(__file__).resolve().parent
 HOME = Path.home()
@@ -32,20 +32,139 @@ URL = "http://127.0.0.1:8765/"
 DOMAIN = f"gui/{os.getuid()}"
 
 
+LOCK = threading.Lock()
+STATES = {s: dict(busy=False, message="", finished=0) for s in ("jobs", "leads")}
+
+
+def snapshot():
+    with LOCK:
+        return dict(weekday=in_window(time.time(), manual=True), key=KEY.is_file(),
+                    **{scope: dict(state) for scope, state in STATES.items()})
+
+
+def run_sweep(scope, manual, source, topic):
+    message = "Collection window ended."
+    try:
+        if scope == "leads":
+            result = lookup(DATA, KEY.read_text().strip(), manual=manual, source=source, topic=topic)
+            if result:
+                errors = [v["error"] for v in result["stats"].values() if "error" in v]
+                message = f"{result['new']} new · {result['direct']} distinct direct links returned."
+                if errors:
+                    message += f" Search error ({errors[0]}). See Source checks."
+                elif not result["direct"]:
+                    message += " Try a direct search below."
+        else:
+            result = collect(local=True, directory=DATA, manual=manual)
+            if result:
+                stats = result["stats"]
+                ok = sum("error" not in v for v in stats.values())
+                message = f"{ok}/{len(stats)} feeds available · {len(result['jobs'])} roles before filters."
+                if ok < len(stats):
+                    message += " See Source checks."
+    except Exception as error:
+        # A request exception can contain sensitive information. Show only the type.
+        message = f"Sweep failed ({type(error).__name__}). Check your connection and retry."
+    finally:
+        with LOCK:
+            STATES[scope].update(busy=False, message=message, finished=int(time.time()))
+
+
+def start_sweep(scope, *, manual=False, source="", topic=""):
+    if not isinstance(scope, str) or scope not in STATES:
+        return 400, "Choose employer listings or leads."
+    if scope == "leads" and manual and (source not in ("", *SOURCES) or topic not in MANUAL_TOPICS):
+        return 400, "Choose a listed source and role."
+    with LOCK:
+        now = int(time.time())
+        state = STATES[scope]
+        if state["busy"]:
+            return 409, "A sweep is already running."
+        if not in_window(now, manual=manual):
+            return 403, "Sweeps run Monday through Friday, Pacific time."
+        if scope == "leads" and not KEY.is_file():
+            return 409, "Set up your Tavily key with python3 mac.py key."
+        if not manual:
+            path = DATA / ("leads.json" if scope == "leads" else "discovery.json")
+            prior = read_json(path, {})
+            last = prior.get("generated", 0)
+            if scope == "leads":
+                last = prior.get("scheduled", last)
+            if now-last < INTERVAL or now-state.get("attempt", 0) < 600:
+                return 204, ""
+            state["attempt"] = now
+        label = ("Manual" if manual else "Scheduled") + " sweep"
+        if manual and scope == "leads":
+            label += " · " + (source or "All sources") + " · " + topic
+        state.update(busy=True, label=label, message="Checking sources…")
+        try:
+            threading.Thread(target=run_sweep, args=(scope, manual, source, topic), daemon=True).start()
+        except RuntimeError:
+            state.update(busy=False, message="Could not start the sweep.")
+            return 503, state["message"]
+    return 202, "Started."
+
+
 class Dashboard(BaseHTTPRequestHandler):
+    def valid_host(self):
+        return self.headers.get("Host") in {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
+
+    def reply(self, status, data):
+        self.output(status, json.dumps(data).encode(), "application/json")
+
+    def do_POST(self):
+        # No cross-origin writes. Only this loopback dashboard should spend credits.
+        if (not self.valid_host() or self.headers.get("Origin") != "http://" + self.headers["Host"]
+                or self.headers.get("X-Job-Watch") != "1"):
+            return self.send_error(403)
+        if self.path not in ("/api/sweep", "/api/review"):
+            return self.send_error(404)
+        if self.headers.get_content_type() != "application/json":
+            return self.send_error(415)
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 1 <= length <= (16384 if self.path == "/api/review" else 1024):
+                return self.send_error(413)
+            data = json.loads(self.rfile.read(length))
+            if self.path == "/api/review" and isinstance(data, dict):
+                # Process a pasted link offline. No page fetch, key access or disk write.
+                kind, url = resolve(data.get("url"))
+                if not kind:
+                    return self.reply(400, {"message": "Use a direct LinkedIn post, LinkedIn job or Indeed job URL."})
+                description = data.get("description") or ""
+                if not isinstance(description, str):
+                    raise ValueError()
+                row = review_link(kind, {"url": url, "content": description}, int(time.time()))
+                return self.reply(200, row)
+            if self.path != "/api/sweep" or not isinstance(data, dict) or set(data) - {"scope", "topic", "source"}:
+                raise ValueError()
+        except (ValueError, RecursionError):
+            return self.send_error(400)
+        code, message = start_sweep(data.get("scope"), manual=True,
+                                    topic=data.get("topic", ""), source=data.get("source", ""))
+        self.reply(code, {"message": message})
+
     def do_GET(self):
-        if self.headers.get("Host") not in {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}:
+        if not self.valid_host():
             return self.send_error(403)
         name = urlsplit(self.path).path
+        if name == "/api/sweep":
+            return self.reply(200, snapshot())
         if name in ("/", "/index.html"):
             content, mime = (ROOT / "docs/index.html").read_bytes(), "text/html"
         elif name in ("/discovery.json", "/leads.json", "/jobs.json"):
             file = DATA / name[1:]
-            content = file.read_bytes() if file.exists() else b"{}"
+            try:
+                content = file.read_bytes()
+            except FileNotFoundError:
+                content = b"{}"
             mime = "application/json"
         else:
             return self.send_error(404)
-        self.send_response(200)
+        self.output(200, content, mime)
+
+    def output(self, status, content, mime):
+        self.send_response(status)
         self.send_header("Content-Type", mime + "; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
         self.send_header("Referrer-Policy", "no-referrer")
@@ -61,21 +180,16 @@ class Dashboard(BaseHTTPRequestHandler):
 def monitor():
     DATA.mkdir(mode=0o700, parents=True, exist_ok=True)
     while True:
-        # Prune cached output even when no board requests are scheduled.
-        for name in ("leads", "discovery"):
-            path = DATA / (name + ".json")
-            if path.exists() and time.time()-path.stat().st_mtime >= 172800:
-                path.unlink(missing_ok=True)
-        if in_window(time.time()):
+        for scope, name in (("leads", "leads"), ("jobs", "discovery")):
             try:
-                if KEY.is_file():
-                    lookup(DATA, KEY.read_text().strip())
-                last = read_json(DATA / "discovery.json", {}).get("generated", 0)
-                if time.time() - last >= 10800:
-                    collect(local=True, directory=DATA)
+                path = DATA / (name + ".json")
+                with LOCK:
+                    if (not STATES[scope]["busy"] and path.exists()
+                            and time.time() - path.stat().st_mtime >= 172800):
+                        path.unlink(missing_ok=True)
+                start_sweep(scope)
             except Exception:
                 traceback.print_exc()
-                time.sleep(600)
         time.sleep(60)
 
 
