@@ -1,5 +1,9 @@
 # job-watcher
 
+**Start with [Mac and GitHub setup](SETUP.md)** for the weekday schedule, extra boards,
+private hiring leads, and the 48-hour dashboard. The original watchlist still uses
+the matching and Telegram settings below.
+
 Watches company career boards directly through their public APIs, scores every
 new posting against your résumé, shows the matches on a static page, and pushes
 a Telegram message only for the companies you actually care about.
@@ -113,8 +117,8 @@ Push to a repo, then add two repository secrets: `TELEGRAM_BOT_TOKEN` (from
 @BotFather) and `TELEGRAM_CHAT_ID` (message @userinfobot).
 
 `.github/workflows/watch.yml` sweeps tier 1 hourly, tier 2 every six hours, and
-everything daily. Turn on GitHub Pages pointing at `/site` and the dashboard is
-live.
+everything at 8 am on weekdays, Pacific time. Additional boards run every three
+hours in the daytime window. Point GitHub Pages at `main` and `/docs`.
 
 Two things worth knowing:
 

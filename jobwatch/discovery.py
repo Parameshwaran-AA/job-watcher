@@ -81,7 +81,9 @@ def boards(local):
     if local:
         for line in (ROOT / "companies.txt").read_text().splitlines():
             if line.strip() and not line.lstrip().startswith("#"):
-                code, _, _, name = line.split(maxsplit=3)
+                fields = line.split("#", 1)[0].split(maxsplit=3)
+                code = fields[0]
+                name = fields[3] if len(fields) == 4 else code.split(":")[-1]
                 kind, token = code.split(":", 1)
                 if kind in API:
                     codes[kind, token] = name
@@ -118,6 +120,56 @@ def fields(kind, token, j):
     return j["title"], loc, j["applicationLink"], j.get("pubDate"), j.get("description"), ""
 
 
+NO_VISA = re.compile(
+    r"\b(?:cannot|can't|unable to|will not|does not|do not|not able to|won't)\s+"
+    r"(?:currently\s+)?(?:offer |provide |support |consider )?(?:any |immigration |work |employment |visa |h-?1b ){0,4}sponsor"
+    r"|\bwithout (?:the need for )?(?:current or future |any |visa |employment )*sponsorship\b"
+    r"|\bno (?:visa |employment |immigration )?sponsorship (?:is |will be )?(?:available|provided|offered)"
+    r"|\bsponsorship (?:of new applicants [^.]{0,150})?(?:is |will be )?not (?:available|provided|offered|possible)"
+    r"|\b(?:must be (?:a )?|only )u\.?s\.? citizens?\b", re.I)
+SKILLS = re.compile(r"\b(?:java|python|kafka|kubernetes|fastapi|spark|airflow|snowflake|postgresql|aws|pytorch|spring boot|sql|rag|llms?|docker|dbt|mysql|redis)\b", re.I)
+
+
+def enrich(row, desc, settings):
+    text = re.sub(r"\s+", " ", clean(html.unescape(desc or ""))).replace("’", "'")
+    row["visaWarning"] = bool(NO_VISA.search(text))
+    row["skills"] = sorted(set(t.upper() for t in SKILLS.findall(text)))[:7]
+    row["expMin"], row["expMax"] = match.parse_experience(text, row["title"])
+    row["over"] = not match.within_ceiling(row["expMin"], settings["max_years_experience"])
+
+
+def details(jobs, existing, reader, settings, stats):
+    # Restrict the extra requests to new domestic matches on the local machine.
+    remaining = 75
+    for j in jobs.values():
+        if not (j["source"] == "greenhouse" and j["us"] and not j["intern"]):
+            continue
+        prior = existing.get(j["id"], {})
+        if prior.get("detail"):
+            for field in ("detail", "expMin", "expMax", "over", "visaWarning", "skills"):
+                j[field] = prior[field]
+            continue
+        if not remaining or not in_window(time.time()):
+            break
+        _, token, job_id = j["id"].split(":", 2)
+        if not job_id.isdigit():
+            continue
+        remaining -= 1
+        time.sleep(.3)
+        try:
+            data = reader(API["greenhouse"].format(token)+"/"+job_id+"?questions=true")
+            if data.get("content"):
+                enrich(j, data["content"], settings)
+                for field in data.get("questions") or []:
+                    note = clean(html.unescape(field.get("description") or ""))
+                    if NO_VISA.search(note):
+                        j["visaWarning"] = True
+                j["detail"] = True
+        except Exception:
+            key = "greenhouse:" + token
+            stats[key]["detailErrors"] = stats[key].get("detailErrors", 0)+1
+
+
 def extract(board, data, now, settings, sponsors):
     kind, token, name = board
     rows = data if kind == "lever" else data["content" if kind == "smartrecruiters" else "jobs"]
@@ -141,6 +193,8 @@ def extract(board, data, now, settings, sponsors):
             family = match.title_family(title)
             if family not in settings["role_families"] or match.TOO_SENIOR.search(title):
                 continue
+            if re.search(r"\b(?:electrical|analog design|mechanical|pre[- ]?sales|extern)\b", title, re.I):
+                continue
             if family == "ai" and not re.search(r"engineer|scientist|developer|research|mlops|programmer", title, re.I):
                 continue
             if not url or urlsplit(url).scheme != "https" or not urlsplit(url).hostname:
@@ -157,6 +211,8 @@ def extract(board, data, now, settings, sponsors):
                               us=us, intern=roles.is_intern(title),
                               h1b=sponsors.get(token, {}).get("approvals"),
                               capExempt=f"{kind}:{token}" in settings.get("cap_exempt", [])))
+            if desc:
+                enrich(found[-1], desc, settings)
         except (KeyError, ValueError, TypeError, AttributeError):
             stats["invalid"] += 1
     if rows and stats["invalid"] == len(rows):
@@ -214,6 +270,10 @@ def collect(local=False, directory=None, reader=fetch):
                 item["found"] = existing.get(item["id"], {}).get("found", now)
                 jobs[item["id"]] = item
     result = dict(generated=now, jobs=list(jobs.values()), stats=stats)
+    if local:
+        save(path, result)
+        details(jobs, existing, reader, settings, stats)
+        result["jobs"] = [j for j in result["jobs"] if active(j, time.time())]
     save(path, result)
     errors = sum("error" in v for v in stats.values())
     print(f"{len(stats)-errors}/{len(stats)} feeds read, {len(jobs)} active role matches, "

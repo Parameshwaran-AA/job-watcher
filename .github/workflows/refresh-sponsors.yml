@@ -11,7 +11,8 @@ on:
         description: "Fiscal years to pull (space separated)"
         default: "2023 2024 2025"
   schedule:
-    - cron: "0 6 1 */3 *"      # 06:00 UTC on the 1st, every third month
+    - cron: "41 10 * 1,4,7,10 1"
+      timezone: "America/Los_Angeles"
 
 permissions:
   contents: write
@@ -25,26 +26,40 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      - name: Only the first Monday of the quarter
+        id: date
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" || "$(TZ=America/Los_Angeles date +%-d)" -le 7 ]]; then
+            echo "run=yes" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/checkout@v4
+        if: steps.date.outputs.run == 'yes'
       - uses: actions/setup-python@v5
+        if: steps.date.outputs.run == 'yes'
         with:
           python-version: "3.12"
           cache: pip
       - run: pip install "httpx>=0.27"
+        if: steps.date.outputs.run == 'yes'
 
       # If data/ holds CSVs you downloaded yourself, use those and skip the network
       # entirely. Otherwise try USCIS directly, which may refuse a datacentre IP.
       - name: Build sponsors.json
+        if: steps.date.outputs.run == 'yes'
+        env:
+          YEARS: ${{ inputs.years || '2023 2024 2025' }}
         run: |
+          [[ "$YEARS" =~ ^[0-9]{4}(" "[0-9]{4})*$ ]] || exit 1
           if compgen -G "data/h1b_datahubexport-*.csv" > /dev/null; then
             echo "Using the CSVs committed in data/"
-            python tools/sponsors.py --local data/ --years ${{ inputs.years || '2023 2024 2025' }} | tee out.txt
+            python tools/sponsors.py --local data/ --years $YEARS | tee out.txt
           else
-            python tools/sponsors.py --years ${{ inputs.years || '2023 2024 2025' }} | tee out.txt
+            python tools/sponsors.py --years $YEARS | tee out.txt
           fi
           test -s sponsors.json
 
       - name: Commit
+        if: steps.date.outputs.run == 'yes'
         run: |
           git config user.name  "job-watcher"
           git config user.email "actions@users.noreply.github.com"
@@ -53,5 +68,6 @@ jobs:
           git push
 
       - name: Summary
+        if: steps.date.outputs.run == 'yes'
         run: |
           { echo "### H-1B sponsor data"; echo '```'; tail -70 out.txt; echo '```'; } >> $GITHUB_STEP_SUMMARY
