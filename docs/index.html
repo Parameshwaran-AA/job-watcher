@@ -162,9 +162,39 @@ h2{font-size:17px;margin:0 auto 0 0}
 .direct,.view{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .direct a,.leads a,.via{color:var(--signal);font-weight:500;text-decoration:none;font-size:13px}
 .leads a:hover{text-decoration:underline}
-#links a{display:block;padding:7px 0;border-top:1px solid var(--rule)}
-#links{max-height:250px;overflow:auto;margin-bottom:8px}
-#links:empty{display:none}
+nav{display:flex;gap:22px;border-bottom:1px solid var(--rule);margin-bottom:18px}
+nav a{font-size:14px;font-weight:500;text-decoration:none;color:var(--muted);padding:0 0 10px}
+nav a[aria-current],nav a:hover{color:var(--signal);box-shadow:0 2px var(--signal)}
+.searchRow{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
+.searchRow .ctl[hidden],.leads [hidden],#results[hidden]{display:none}
+.searchRow label{color:var(--muted);font-size:13px}
+#runSweep,#pasteForm button{background:var(--signal);color:var(--panel);border:0;padding:0 16px;
+  font:600 14px var(--sans);border-radius:6px;min-height:34px;cursor:pointer}
+#runSweep:disabled{opacity:.6;cursor:default}
+#runSweep:enabled:hover,#pasteForm button:hover{filter:brightness(1.12)}
+#sweepCost,.direct span,#leadCount,#leadStatus{font-size:13px;color:var(--muted)}
+#sweepCost{align-self:flex-end;padding:6px 0}
+#sweepCost:empty{display:none}
+#sweepStatus{color:var(--ink);margin:10px 0 0}
+#openSites{border-top:1px solid var(--rule);margin-top:14px;padding-top:12px}
+#pasteForm{max-width:650px;padding-top:6px}
+#pasteForm input,#pasteForm textarea{display:block;margin:4px 0 10px;width:100%;color:var(--ink);
+  border:1px solid var(--rule);background:var(--ground);font:14px var(--sans);padding:6px;border-radius:6px}
+#pasteFeedback{margin-left:5px;color:var(--ink)}
+#leadStatus{margin:4px 0 14px}
+#leadCount{margin:14px 0 8px}
+#links article{border-top:1px solid var(--rule);padding:14px 0;overflow-wrap:anywhere}
+#links article a{color:var(--ink);font-weight:600;font-size:16px;text-decoration:none}
+#links article a:hover{text-decoration:underline;color:var(--signal)}
+#links article small{display:block;color:var(--muted);font:12px/1.7 var(--mono);margin-bottom:4px}
+#links article p{margin:5px 0 0;color:var(--muted);font-size:13px}
+#links article strong{color:var(--signal);font-weight:500}
+@media(max-width:560px){
+  #topicBox,#sourceBox,#leadText,#leadSource{width:100%}
+  nav{gap:14px}nav a{font-size:13px}
+  .direct span{width:100%}
+  #sweepCost{font-size:12px}
+}
 .row{padding:17px 0;align-items:center}
 .row>div:first-child{min-width:0;overflow-wrap:anywhere}
 .title{font-weight:600}
@@ -191,17 +221,64 @@ h2{font-size:17px;margin:0 auto 0 0}
   <h1 id="headline">Open roles</h1>
   <p class="status" id="status">Loading…</p>
 </header>
+<nav><a href="?view=jobs" id="jobsTab">Employer listings</a><a href="?view=leads" id="leadsTab">LinkedIn &amp; Indeed leads</a></nav>
 <section class="leads">
-  <h2>Hiring posts &amp; job leads</h2>
-  <p id="leadStatus"></p>
-  <div id="links"></div>
-  <div class="direct">
-    <select aria-label="Search topic" id="topic"><option>Software engineer</option><option>Backend engineer</option><option>Machine learning engineer</option><option>Data engineer</option></select>
-    <a id="posts" target="_blank" rel="noreferrer">Search LinkedIn posts ↗</a>
+  <div class="searchRow">
+    <div class="ctl" id="topicBox">
+      <label for="topic">Search role</label>
+      <select id="topic">
+        <option>Software engineer</option><option>Backend engineer</option>
+        <option>Machine learning engineer</option><option>Data engineer</option>
+        <option>Java Spring Boot developer</option><option>Python developer</option>
+        <option>Full stack engineer</option><option>AI engineer</option>
+        <option>Platform engineer</option><option>Data scientist</option>
+      </select>
+    </div>
+    <div class="ctl" id="sourceBox" hidden>
+      <label for="sweepSource">Search in</label>
+      <select id="sweepSource">
+        <option selected>LinkedIn posts</option><option>LinkedIn jobs</option>
+        <option>Indeed</option><option value="">All three sources</option>
+      </select>
+    </div>
+    <button type="button" id="runSweep" hidden disabled>Sweep now</button>
+    <span id="sweepCost"></span>
+  </div>
+  <p id="sweepStatus" role="status" hidden></p>
+  <div class="direct" id="openSites">
+    <span>Open directly · 24h</span>
+    <a id="posts" target="_blank" rel="noreferrer">LinkedIn posts ↗</a>
     <a id="linked" target="_blank" rel="noreferrer">LinkedIn jobs ↗</a>
     <a id="indeed" target="_blank" rel="noreferrer">Indeed ↗</a>
   </div>
-  <details><summary>Source checks</summary><pre id="health"></pre></details>
+  <details id="pasteBox" hidden>
+    <summary>Add a link you found yourself</summary>
+    <form id="pasteForm">
+      <label for="pasteUrl">Direct LinkedIn post or job, or Indeed job</label>
+      <input type="url" id="pasteUrl" required maxlength="4096" placeholder="https://…">
+      <label for="pasteDetails">Optional requirements excerpt · first 1,600 characters</label>
+      <textarea id="pasteDetails" maxlength="1600" rows="2" placeholder="Paste the role, skills and experience here"></textarea>
+      <p>Processed on this Mac. Only the link and extracted signals are saved in this browser for 48 hours. No credits used.</p>
+      <button type="submit">Add link</button> <span id="pasteFeedback" role="status"></span>
+    </form>
+  </details>
+  <details id="checks"><summary>Source checks</summary><pre id="health"></pre></details>
+</section>
+<section id="results" hidden>
+  <h2>Direct links</h2>
+  <p id="leadStatus" role="status"></p>
+  <div class="searchRow">
+    <select aria-label="Filter saved links by source" id="leadSource">
+      <option value="">All sources</option><option>LinkedIn posts</option><option>LinkedIn jobs</option><option>Indeed</option>
+    </select>
+    <input type="search" id="leadText" placeholder="Filter by role or skill" aria-label="Filter by role or skill">
+    <label class="ctl chk"><input type="checkbox" id="latestOnly">Latest sweep only</label>
+    <label class="ctl chk"><input type="checkbox" id="strongOnly">Dated matches only</label>
+    <label class="ctl chk"><input type="checkbox" id="leadVisa">Hide visa warnings</label>
+    <button type="button" class="reset" id="clearLeads">Clear filters</button>
+  </div>
+  <p id="leadCount"></p>
+  <div id="links"></div>
 </section>
 <div class="view">
   <h2>Employer listings</h2>
@@ -367,7 +444,8 @@ function saveApplied(){
 
 const ago = s => {
   const h = (Date.now()/1000 - s) / 3600;
-  if (h < 1) return Math.max(0,Math.floor(h*60))+"m ago";
+  if (h < 1/60) return "just now";
+  if (h < 1) return Math.floor(h*60)+"m ago";
   if (h < 48) return Math.floor(h) + "h ago";
   return Math.round(h/24) + "d ago";
 };
@@ -824,7 +902,7 @@ function spread(rows,mode){
   }
   return mode==="one" ? rounds[0]||[] : rounds.flat();
 }
-function showSources(extra,web,now){
+function showSources(extra){
   const lines=[], summary={}, errors=[];
   for(const [k,v] of Object.entries(extra.stats||{})){
     const kind=k.split(":")[0], g=summary[kind] ||= {ok:0,failed:0,hits:0,undated:0};
@@ -837,26 +915,156 @@ function showSources(extra,web,now){
   }
   if(!lines.length)lines.push("Waiting for the first discovery run.");
   else lines.unshift("Discovery feeds before filters · last attempt "+ago(extra.generated));
-  const leads=(web.leads||[]).filter(j=>isFresh(j,now)).sort((a,b)=>b.posted-a.posted);
-  const total=leads.filter(j=>j.source==="LinkedIn posts").length;
-  $("leadStatus").textContent = web.generated ?
-    total+" LinkedIn posts · "+(leads.length-total)+" job links · Index checked "+ago(web.generated)+". Dates are estimates. Verify the role and location." :
-    localMode ? "Public index is off or awaiting a first check. Use the Mac setup to enable it. These links open manual searches." :
-    "Private index results stay on your Mac. Open a search below to check each platform directly.";
-  if(web.generated && Object.values(web.stats).some(g=>g.error))$("leadStatus").textContent+=" Search failed for at least one query. See Source checks.";
-  $("links").replaceChildren();
-  for(const j of leads){
-    const a=document.createElement("a");
-    a.href=j.url;a.target="_blank";a.rel="noreferrer";
-    a.textContent=j.source+" · "+j.title+" · "+ago(j.posted)+" ↗";
-    $("links").append(a);
-  }
-  for(const [key,status] of Object.entries(web.stats||{})){
-    lines.push(key+" · "+Object.entries(status).map(([k,v])=>k+" "+v).join(" · "));
-  }
   if(errors.length)$("status").textContent+=" · "+errors.length+" source issues";
   $("health").textContent=lines.concat(errors).join("\n");
 }
+
+const leadPage=new URLSearchParams(location.search).get("view")==="leads";
+const scope=leadPage?"leads":"jobs";
+const savedKey="jobwatch.pasted.v1";
+let indexData={}, pollTimer, sending=false, lastFinished=null, polling=false;
+function savedLinks(now){
+  try{
+    const rows=JSON.parse(localStorage.getItem(savedKey)||"[]");
+    const fresh=rows.filter(j=>isFresh(j,now));
+    if(fresh.length!==rows.length)localStorage.setItem(savedKey,JSON.stringify(fresh));
+    return fresh;
+  }catch{return [];}
+}
+function showLeads(){
+  const now=Date.now()/1000, web=indexData;
+  const stats=Object.entries(web.stats||{});
+  const queries=stats.map(([name,s])=>name+" · "+Object.entries(s).map(([k,v])=>k+" "+v).join(" · "));
+  $("health").textContent=queries.length?"Latest search · "+(web.topic||"Scheduled roles")+"\n"+queries.join("\n")+
+    "\nHits can include profiles, list pages and duplicates. Undated links are included in the direct count.":"No indexed search yet.";
+  $("status").textContent=localMode?"Weekdays 8 am–8 pm Pacific · "+(web.generated?"Last indexed search "+ago(web.generated):"No indexed search yet"):
+    "Open a search below. Automatic searches and private links are available on your Mac.";
+  $("leadStatus").textContent="Dates and requirements are estimates from search results. Check the original for location and sponsorship.";
+  if(stats.some(([,s])=>s.error))$("leadStatus").textContent+=" Search error. See Source checks.";
+  const saved=savedLinks(now), savedUrls=new Set(saved.map(j=>j.url));
+  const candidates=new Map(), qualified=new Set();
+  for(const j of [...saved,...(web.review||[]),...(web.leads||[])]){
+    if(!isFresh(j,now))continue;
+    let url;
+    try{url=new URL(j.url);}catch{continue;}
+    if(url.protocol!=="https:" || url.username || url.password || !["www.linkedin.com","www.indeed.com"].includes(url.host))continue;
+    const prior=candidates.get(j.url);
+    if(prior){
+      candidates.set(j.url,{...j,skills:[...new Set([...(j.skills||[]),...(prior.skills||[])])],
+        expMin:j.expMin??prior.expMin,expMax:j.expMin==null?prior.expMax:j.expMax,visaWarning:j.visaWarning||prior.visaWarning});
+    }else candidates.set(j.url,j);
+  }
+  for(const j of web.leads||[])if(isFresh(j,now))qualified.add(j.url);
+  const source=$("leadSource").value;
+  const terms=$("leadText").value.trim().toLowerCase().split(/\s+/);
+  const visible=[...candidates.values()].filter(j=>{
+    const words=[j.title,...(j.skills||[])].join(" ").toLowerCase();
+    return (!$("latestOnly").checked || (web.sweep && j.sweep===web.sweep)) &&
+      (!source||source===j.source) && terms.every(term=>words.includes(term)) &&
+      (!$("strongOnly").checked || qualified.has(j.url)) && (!$("leadVisa").checked || !j.visaWarning);
+  }).sort((a,b)=>Number(qualified.has(b.url))-Number(qualified.has(a.url)) || b.found-a.found);
+  $("leadCount").textContent="Showing "+visible.length+" of "+candidates.size+" links · "+qualified.size+" dated matches · 48h retention";
+  $("links").replaceChildren();
+  if(!visible.length)$("links").textContent=$("latestOnly").checked && web.direct===0?
+    "No direct links returned. Try Open directly above, or clear filters to see earlier links.":candidates.size?"No links match. Clear filters to see all results.":
+    "No direct links yet. Open a platform search above to check for listings the public index missed.";
+  for(const j of visible){
+    const card=document.createElement("article"),meta=document.createElement("small"),a=document.createElement("a");
+    meta.textContent=(web.sweep && j.sweep===web.sweep && j.new?"New · ":"")+j.source+" · "+(j.posted?"Estimated "+ago(j.posted):"Date unknown")+" · Found "+ago(j.found)
+      +(savedUrls.has(j.url)?" · Added manually":"")+(qualified.has(j.url)?" · Dated match":" · Review");
+    a.href=j.url;a.target="_blank";a.rel="noreferrer";
+    a.textContent=j.title+" ↗";
+    card.append(meta,a);
+    const info=document.createElement("p");
+    info.textContent=[...(j.skills||[]),...(j.expMin==null?[]:[expText(j)])].join(" · ");
+    if(j.visaWarning){
+      const warn=document.createElement("strong");
+      warn.textContent=(info.textContent?" · ":"")+"Possible visa restriction";
+      info.append(warn);
+    }
+    if(info.textContent)card.append(info);
+    $("links").append(card);
+  }
+}
+function updateCost(){
+  if(localMode)$("sweepCost").textContent=leadPage?($("sweepSource").value?"1 Tavily credit":"3 Tavily credits"):"All employer feeds · No Tavily credits";
+}
+async function postLocal(path,data){
+  const res=await fetch("/api/"+path,{method:"POST",headers:{"Content-Type":"application/json","X-Job-Watch":"1"},
+    body:JSON.stringify(data),signal:AbortSignal.timeout(10000)});
+  const reply=await res.json();
+  if(!res.ok)throw new Error(reply.message||"Request failed.");
+  return reply;
+}
+async function checkSweep(){
+  if(!localMode || sending || polling)return;
+  polling=true;
+  clearTimeout(pollTimer);
+  let delay=30000;
+  try{
+    const res=await fetch("/api/sweep",{cache:"no-store",signal:AbortSignal.timeout(8000)});
+    if(!res.ok)throw new Error();
+    const data=await res.json(), state=data[scope];
+    if(sending){delay=1500;return;}
+    const reason=!data.weekday?"Manual sweeps resume Monday, Pacific time.":
+      leadPage&&!data.key?"Set up your Tavily key with python3 mac.py key. Direct searches still work.":"";
+    $("runSweep").disabled=state.busy||!!reason;
+    $("runSweep").textContent=state.busy?"Sweeping…":"Sweep now";
+    $("topic").disabled=$("sweepSource").disabled=state.busy;
+    $("sweepStatus").textContent=reason || (state.label?state.label+" · "+state.message:"");
+    if(state.busy){delay=1500;lastFinished=-1;}
+    if(!state.busy && state.finished!==lastFinished){
+      if(lastFinished!==null)await refresh();
+      lastFinished=state.finished;
+    }
+  }catch{
+    $("runSweep").disabled=true;
+    $("sweepStatus").textContent="Cannot reach the Mac monitor. Check that the latest version is running.";
+    delay=5000;
+  }finally{
+    polling=false;
+    pollTimer=setTimeout(checkSweep,delay);
+  }
+}
+$("runSweep").onclick=async ()=>{
+  if(!localMode || sending || $("runSweep").disabled)return;
+  clearTimeout(pollTimer);
+  sending=true;
+  $("runSweep").disabled=true;
+  $("sweepStatus").textContent="Starting sweep…";
+  const data={scope};
+  if(leadPage){
+    data.topic=$("topic").value.toLowerCase();
+    data.source=$("sweepSource").value;
+  }
+  try{
+    await postLocal("sweep",data);
+    lastFinished=-1;
+    if(leadPage){
+      $("clearLeads").click();
+      $("latestOnly").checked=true;
+    }
+  }catch(e){
+    $("sweepStatus").textContent=e.message;
+    sending=false;
+    pollTimer=setTimeout(checkSweep,5000);
+    return;
+  }
+  sending=false;
+  await checkSweep();
+};
+$("pasteForm").onsubmit=async event=>{
+  event.preventDefault();
+  try{
+    const row=await postLocal("review",{url:$("pasteUrl").value.trim(),description:$("pasteDetails").value});
+    const saved=savedLinks(Date.now()/1000);
+    if(saved.some(j=>j.url===row.url)){$("pasteFeedback").textContent="Already saved.";return;}
+    localStorage.setItem(savedKey,JSON.stringify([row,...saved]));
+    $("pasteForm").reset();
+    $("pasteFeedback").textContent="Added to Direct links.";
+    $("clearLeads").click();
+  }catch(e){$("pasteFeedback").textContent=e.message;}
+};
 async function jsonFile(name){
   const paths=[name+".json"];
   if(location.hostname==="parameshwaran-aa.github.io")
@@ -870,7 +1078,12 @@ async function jsonFile(name){
   return {};
 }
 async function refresh(){
-  const [base,extra,web]=await Promise.all([jsonFile("jobs"),jsonFile("discovery"),localMode?jsonFile("leads"):{}]);
+  if(leadPage){
+    if(localMode)indexData=await jsonFile("leads");
+    showLeads();
+    return;
+  }
+  const [base,extra]=await Promise.all([jsonFile("jobs"),jsonFile("discovery")]);
   const now=Date.now()/1000;
   const jobs=combine(base.jobs||[],extra.jobs||[],now);
   const generated=Math.max(base.generated||0,extra.generated||0);
@@ -894,10 +1107,35 @@ async function refresh(){
   }
   $("source").value=current;
   if($("source").selectedIndex<0)$("source").selectedIndex=0;
-  showSources(extra,web,now);
+  showSources(extra);
   buildMenu();syncMenu();updateBtnLabel();render();
   if(!$("appliedPanel").hidden)renderApplied();
 }
+$(scope+"Tab").setAttribute("aria-current","page");
+if(leadPage){
+  $("headline").textContent="LinkedIn & Indeed leads";
+  document.title="LinkedIn & Indeed · Job Watch";
+  $("sourceBox").hidden=$("pasteBox").hidden=$("results").hidden=$("checks").hidden=!localMode;
+  for(const el of document.querySelectorAll(".wrap > *")){
+    if(!["HEADER","NAV","SECTION"].includes(el.tagName)) el.style.display="none";
+  }
+  $("sweepSource").onchange=updateCost;
+  for(const id of ["leadSource","leadText","latestOnly","strongOnly","leadVisa"]) $(id).oninput=showLeads;
+  $("clearLeads").onclick=()=>{
+    $("leadSource").value=$("leadText").value="";
+    $("latestOnly").checked=$("strongOnly").checked=$("leadVisa").checked=false;
+    showLeads();
+  };
+}else{
+  $("topicBox").hidden=$("openSites").hidden=true;
+  if(!localMode)document.querySelector(".searchRow").style.display="none";
+}
+if(localMode){
+  $("runSweep").hidden=$("sweepStatus").hidden=false;
+  updateCost();
+  checkSweep();
+}
+
 refresh();
 setInterval(refresh,localMode?60000:300000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh();});
