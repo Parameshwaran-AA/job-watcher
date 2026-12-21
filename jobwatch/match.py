@@ -17,7 +17,7 @@ from collections import Counter
 ROLE_FAMILIES: dict[str, re.Pattern] = {
     "ai": re.compile(
         r"\b(machine[\s-]?learning|ml|ai|a\.i\.|ai[/\s-]?ml|deep[\s-]?learning|nlp|llm|"
-        r"computer[\s-]?vision|applied[\s-]?scien(?:ce|tist|tists)|"
+        r"inference[\s-]?engineer|computer[\s-]?vision|applied[\s-]?scien(?:ce|tist|tists)|"
         r"research[\s-]?(?:engineer|scientist)|mlops|genai|generative[\s-]?ai|"
         r"data[\s-]?science[\s-]?engineer)\b",
         re.I,
@@ -30,7 +30,7 @@ ROLE_FAMILIES: dict[str, re.Pattern] = {
     ),
     "swe": re.compile(
         r"\b(software[\s-]?engineer|software[\s-]?developer|"
-        r"software[\s-]?development[\s-]?engineer|swe|sde|backend|back[\s-]?end|"
+        r"forward[\s-]?deployed[\s-]?engineer|fde|software[\s-]?development[\s-]?engineer|swe|sde|backend|back[\s-]?end|"
         r"frontend|front[\s-]?end|full[\s-]?stack|fullstack|platform[\s-]?engineer|"
         r"infrastructure[\s-]?engineer|systems?[\s-]?engineer|application[\s-]?developer|"
         r"web[\s-]?developer|api[\s-]?engineer|dev[\s-]?ops|site[\s-]?reliability|sre|"

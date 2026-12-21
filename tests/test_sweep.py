@@ -171,6 +171,51 @@ class TestLocal(unittest.TestCase):
         self.assertEqual(self.send(self.data)[0], 403)
         self.assertEqual(self.send(dict(scope="jobs"))[0], 403)
 
+    def test_switches_and_no_saved_answers(self):
+        settings, draft = "/api/settings", "/api/draft"
+        question = dict(role="Engineer", question="Describe a project", facts="Only for this draft")
+        status = json.loads(self.send()[1])
+        self.assertEqual(status["settings"], {"ai": False, "alerts": False, "pauseSearch": False})
+        self.assertEqual(status["budget"]["limit"], 900)
+        with patch.object(mac.assistant, "draft", return_value=(200, "Example draft")) as create:
+            self.assertEqual(self.send(question, draft)[0], 403)
+            self.assertEqual(self.send({"ai": True}, settings, Origin="https://example.org")[0], 403)
+            self.assertEqual(self.send({"ai": "yes"}, settings)[0], 400)
+            self.assertEqual(self.send({"profile": True}, settings)[0], 400)
+            self.assertEqual(self.send({"alerts": True}, settings)[0], 200)
+            self.assertEqual(self.send(question, draft)[0], 403)
+            create.assert_not_called()
+            self.assertEqual(self.send({"ai": True}, settings)[0], 200)
+            self.assertEqual(json.loads(self.send(question, draft)[1]), {"message": "Example draft"})
+            self.assertEqual(self.send({"ai": False}, settings)[0], 200)
+            self.assertEqual(self.send(question, draft)[0], 403)
+            create.assert_called_once_with(question)
+        self.assertEqual(json.loads((mac.DATA/"settings.json").read_text()), {"ai": False, "alerts": True, "pauseSearch": False})
+        self.assertEqual([p.name for p in mac.DATA.iterdir()], ["settings.json"])
+        self.assertEqual(self.send(url="/local/settings.json")[0], 404)
+        self.assertEqual(self.send(url="/workflow.js")[0], 200)
+        self.assertEqual(self.send(url="/workflow.css")[0], 200)
+
+    def test_scheduled_pause_keeps_key_and_allows_manual_and_boards(self):
+        self.key.write_text("dummy")
+        self.clock.return_value = NOW
+        self.assertEqual(self.send({"pauseSearch": True}, "/api/settings")[0], 200)
+        with patch("mac.threading.Thread") as worker:
+            self.assertEqual(mac.start_sweep("leads")[0], 204)
+            worker.assert_not_called()
+            self.assertEqual(mac.start_sweep("jobs")[0], 202)
+            self.assertEqual(mac.start_sweep("leads", manual=True, topic=TOPIC)[0], 202)
+            self.assertEqual(worker.call_count, 2)
+        self.assertEqual(self.key.read_text(), "dummy")
+
+    def test_manual_time_boundaries(self):
+        for bad in (EVENING+1, EVENING-172800, True, "Fri"):
+            self.assertEqual(self.send(dict(url=JOB, posted=bad), "/api/review")[0], 400)
+        status, data = self.send(dict(url=JOB, posted=EVENING-1), "/api/review")
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(data)["timeSource"], "manual")
+        self.assertFalse(list(mac.DATA.iterdir()))
+
     def test_single_run_and_same_lock_for_scheduler(self):
         self.key.write_text("hidden")
         release, started = threading.Event(), threading.Event()

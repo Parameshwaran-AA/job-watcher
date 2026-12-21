@@ -149,16 +149,54 @@ def required_years(text, title, startup):
     return match.parse_experience(VESTING.sub(" ", text), title)
 
 
+def listed_contact(text):
+    """Require a named recruiting role in the listing. No guessing from authors or email."""
+    label = r"(?i:\b(recruiter|talent acquisition contact|recruiting contact|hiring manager))\s*:\s*"
+    name = r"[A-Z][^\W\d_]{1,30}(?:[-'][A-Z][^\W\d_]{1,30})?"
+    names = set()
+    for m in re.finditer(label + rf"({name}(?: {name}){{1,2}})(?=$|[.,;:|()•·]|\s+[-<(]| \|)", text):
+        if startups.EXCLUDE.search(text[max(0, m.start()-140):m.end()+140]):
+            continue
+        if re.search(r"\b(?:Team|Recruiter|Recruiting|Manager|Contact|Talent|Acquisition|Hiring|"
+                     r"People|Support|Careers|Apply|Now|Human|Resources|Required|Engineering)\b", m[2]):
+            continue
+        names.add((m[2], "Hiring manager" if m[1].lower() == "hiring manager" else "Recruiter"))
+    return names.pop() if len(names) == 1 else None
+
+
 def enrich(row, desc, settings):
     text = re.sub(r"\s+", " ", clean(html.unescape(desc or ""))).replace("’", "'")
-    row["visaWarning"] = bool(NO_VISA.search(text))
-    if row.get("source") in {"greenhouse", "ashby", "lever"}:
+    row["visaWarning"] = bool(NO_VISA.search(text) or re.search(
+        r"\b(?:no (?:visa |h-?1b )?sponsorship\b|not sponsor(?:ing)? (?:now|visas?)|"
+        r"must (?:have|hold) (?:active |an active )?(?:security |secret )clearance)", text, re.I))
+    row["sponsorship"] = "warning" if row["visaWarning"] else (
+        "mentioned" if re.search(r"\b(?:visa sponsorship (?:is )?(?:available|offered)|"
+                                  r"we (?:can |will )?sponsor (?:work |employment )?visas)\b", text, re.I)
+        else "unknown")
+    if row.get("source") in {"greenhouse", "ashby", "lever", "LinkedIn posts", "LinkedIn jobs", "Indeed"}:
+        contact = listed_contact(text)
+        if contact:
+            row["recruiter"], row["contactKind"] = contact
         mailbox = startups.recruiting_inbox(text)
         if mailbox:
             row["inbox"] = mailbox
     row["skills"] = sorted(set(t.upper() for t in SKILLS.findall(text)))
-    row["expMin"], row["expMax"] = required_years(text, row["title"], row.get("startup"))
+    row["expMin"], row["expMax"] = required_years(text, row["title"], row.get("startup") or "member of technical staff" in row["title"].lower())
     row["over"] = not match.within_ceiling(row["expMin"], settings["max_years_experience"])
+
+
+def collect_questions(data):
+    """Public question labels only. Do not keep screening responses or demographic sections."""
+    items = []
+    for q in (data.get("questions") or [])[:60]:
+        if not isinstance(q, dict):
+            continue
+        label = " ".join(clean(html.unescape(str(q.get("label") or ""))).split())[:280]
+        if not label or re.search(r"\b(gender|race|ethnicity|disability|veteran|orientation|pronouns?|"
+                                  r"religion|birth|ssn|social security|passport|national origin)\b", label, re.I):
+            continue
+        items.append(dict(label=label, required=q.get("required") is True))
+    return items
 
 
 def details(jobs, existing, reader, settings, stats, *, manual=False):
@@ -168,11 +206,12 @@ def details(jobs, existing, reader, settings, stats, *, manual=False):
         if not (j["source"] == "greenhouse" and j["us"] and not j["intern"]):
             continue
         prior = existing.get(j["id"], {})
-        if prior.get("detail"):
-            for field in ("detail", "expMin", "expMax", "over", "visaWarning", "skills"):
+        if prior.get("detail") and "questions" in prior:
+            for field in ("detail", "expMin", "expMax", "over", "visaWarning", "skills", "questions", "sponsorship"):
                 j[field] = prior[field]
-            if prior.get("inbox"):
-                j["inbox"] = prior["inbox"]
+            for field in ("inbox", "recruiter", "contactKind"):
+                if prior.get(field):
+                    j[field] = prior[field]
             continue
         if not remaining or not in_window(time.time(), manual=manual):
             break
@@ -183,12 +222,16 @@ def details(jobs, existing, reader, settings, stats, *, manual=False):
         time.sleep(.3)
         try:
             data = reader(API["greenhouse"].format(token)+"/"+job_id+"?questions=true")
-            if data.get("content"):
-                enrich(j, data["content"], settings)
+            if data.get("content") or data.get("questions"):
+                enrich(j, data.get("content", ""), settings)
+                j["questions"] = collect_questions(data)
                 for field in data.get("questions") or []:
-                    note = clean(html.unescape(field.get("description") or ""))
+                    if not isinstance(field, dict):
+                        continue
+                    note = clean(html.unescape(str(field.get("label", "")) + " " + str(field.get("description") or "")))
                     if NO_VISA.search(note):
                         j["visaWarning"] = True
+                        j["sponsorship"] = "warning"
                 j["detail"] = True
         except Exception:
             key = "greenhouse:" + token
@@ -218,24 +261,29 @@ def extract(board, data, now, settings, sponsors):
             stats["fresh"] += 1
             title, loc = clean(title), clean(loc)
             family = match.title_family(title)
+            technical = (re.search(r"\bmember of technical staff\b", title, re.I)
+                         and re.search(r"\b(?:software|data|LLM|ML|AI|Python|inference|platform|backend|engineering)\b",
+                                       title + " " + clean(desc or ""), re.I))
+            if technical and not family and not match.NOT_ENGINEERING.search(title):
+                family = "swe"
             if ((startup or kind == "hackernews") and not family
                     and not match.NOT_ENGINEERING.search(title) and startups.ROLE.search(title)):
                 family = "swe"
             senior_title = title
-            if startup or kind == "hackernews":
+            if technical or startup or kind == "hackernews":
                 # Some startups use this as a generic engineering title.
                 senior_title = re.sub(r"\bmember of technical staff\b", "", title, flags=re.I)
             if family not in settings["role_families"] or match.TOO_SENIOR.search(senior_title):
                 continue
             if re.search(r"\b(?:electrical|analog design|mechanical|pre[- ]?sales|extern)\b", title, re.I):
                 continue
-            if family == "ai" and not re.search(r"engineer|scientist|developer|research|mlops|programmer", title, re.I):
+            if family == "ai" and not technical and not re.search(r"engineer|scientist|developer|research|mlops|programmer", title, re.I):
                 continue
             if (not url or urlsplit(url).scheme != "https" or not urlsplit(url).hostname
                     or urlsplit(url).username is not None or "\\" in url):
                 stats["invalid"] += 1
                 continue
-            lo, hi = required_years(clean(desc), title, startup or kind == "hackernews")
+            lo, hi = required_years(clean(desc), title, technical or startup or kind == "hackernews")
             uid = f"{kind}:{token}:" + str(j.get("id") or j.get("guid") or url)
             us = country.upper() == "US" if country else geo.is_us(loc)
             if kind == "ashby" and not j.get("secondaryLocations"):
@@ -342,7 +390,8 @@ def collect(local=False, directory=None, reader=fetch, *, manual=False):
         result["jobs"] = [j for j in result["jobs"] if active(j, time.time())]
     if not local:
         for j in result["jobs"]:
-            j.pop("inbox", None)
+            for field in ("inbox", "questions", "recruiter", "contactKind"):
+                j.pop(field, None)
     save(path, result)
     errors = sum("error" in v for v in stats.values())
     print(f"{len(stats)-errors}/{len(stats)} feeds read, {len(jobs)} active role matches, "

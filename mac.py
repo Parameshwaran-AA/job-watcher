@@ -16,7 +16,8 @@ from urllib.parse import urlsplit
 if sys.version_info < (3, 11):
     raise SystemExit("Install Python 3.11 or later from python.org, then reopen Terminal.")
 
-from jobwatch.discovery import collect, in_window, read_json
+from jobwatch import assistant, budget
+from jobwatch.discovery import collect, in_window, read_json, save
 from jobwatch.leads import INTERVAL, MANUAL_TOPICS, SOURCES, lookup, resolve, review_link
 
 ROOT = Path(__file__).resolve().parent
@@ -36,9 +37,47 @@ LOCK = threading.Lock()
 STATES = {s: dict(busy=False, message="", finished=0) for s in ("jobs", "leads")}
 
 
+PREFERENCES = ("ai", "alerts", "pauseSearch")
+
+
+def prefs():
+    try:
+        data = read_json(DATA / "settings.json", {})
+        if not isinstance(data, dict) or not all(type(data.get(k, False)) is bool for k in PREFERENCES):
+            raise ValueError()
+        return {k: data.get(k) is True for k in PREFERENCES}
+    except Exception:
+        return {"ai": False, "alerts": False, "pauseSearch": True}
+
+
+def notify(scope, result):
+    """One generic notification per successful automatic sweep with new matches."""
+    if sys.platform != "darwin" or not prefs()["alerts"] or not in_window(time.time()):
+        return
+    now = int(time.time())
+    if scope == "leads":
+        hits = [r for r in result["leads"] if r.get("new") and r.get("sweep") == result["sweep"]
+                and r["source"].startswith("LinkedIn") and not r.get("visaWarning")
+                and r["posted"] and 0 <= now - r["posted"] < 28800]
+        text = f"{len(hits)} new LinkedIn links estimated under 8 hours. Verify posting times."
+    else:
+        hits = [r for r in result["jobs"] if r["found"] == result["generated"]
+                and r["us"] and not r["intern"] and not r["over"] and not r.get("visaWarning")
+                and r.get("skills") and 0 <= now - r["posted"] < 28800]
+        text = f"{len(hits)} new employer matches under 8 hours. Review your shortlist."
+    if hits:
+        try:
+            subprocess.run(["/usr/bin/osascript", "-e",
+                            f'display notification "{text}" with title "Job Watch"'],
+                           capture_output=True, timeout=5)
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+
+
 def snapshot():
     with LOCK:
         return dict(weekday=in_window(time.time(), manual=True), key=KEY.is_file(),
+                    settings=prefs(), budget=budget.summary(DATA),
                     **{scope: dict(state) for scope, state in STATES.items()})
 
 
@@ -62,6 +101,10 @@ def run_sweep(scope, manual, source, topic):
                 message = f"{ok}/{len(stats)} feeds available · {len(result['jobs'])} roles before filters."
                 if ok < len(stats):
                     message += " See Source checks."
+        if result and not manual:
+            notify(scope, result)
+    except budget.Paused as paused:
+        message = str(paused)
     except Exception as error:
         # A request exception can contain sensitive information. Show only the type.
         message = f"Sweep failed ({type(error).__name__}). Check your connection and retry."
@@ -85,12 +128,14 @@ def start_sweep(scope, *, manual=False, source="", topic=""):
         if scope == "leads" and not KEY.is_file():
             return 409, "Set up your Tavily key with python3 mac.py key."
         if not manual:
+            if scope == "leads" and prefs()["pauseSearch"]:
+                return 204, ""
             path = DATA / ("leads.json" if scope == "leads" else "discovery.json")
             prior = read_json(path, {})
             last = prior.get("generated", 0)
             if scope == "leads":
                 last = prior.get("scheduled", last)
-            if now-last < INTERVAL or now-state.get("attempt", 0) < 600:
+            if now-last < INTERVAL or now-state.get("attempt", 0) < (INTERVAL if scope == "leads" else 600):
                 return 204, ""
             state["attempt"] = now
         label = ("Manual" if manual else "Scheduled") + " sweep"
@@ -117,16 +162,30 @@ class Dashboard(BaseHTTPRequestHandler):
         if (not self.valid_host() or self.headers.get("Origin") != "http://" + self.headers["Host"]
                 or self.headers.get("X-Job-Watch") != "1"):
             return self.send_error(403)
-        if self.path not in ("/api/sweep", "/api/review"):
+        if self.path not in ("/api/sweep", "/api/review", "/api/settings", "/api/draft"):
             return self.send_error(404)
         if self.headers.get_content_type() != "application/json":
             return self.send_error(415)
         try:
             length = int(self.headers.get("Content-Length", "0"))
-            if not 1 <= length <= (16384 if self.path == "/api/review" else 1024):
+            if not 1 <= length <= (32768 if self.path in ("/api/review", "/api/draft") else 1024):
                 return self.send_error(413)
             data = json.loads(self.rfile.read(length))
-            if self.path == "/api/review" and isinstance(data, dict):
+            if not isinstance(data, dict):
+                raise ValueError()
+            if self.path == "/api/settings":
+                if not data or set(data) - set(PREFERENCES) or not all(type(v) is bool for v in data.values()):
+                    raise ValueError()
+                with LOCK:
+                    settings = {**prefs(), **data}
+                    save(DATA / "settings.json", settings)
+                return self.reply(200, settings)
+            if self.path == "/api/draft":
+                if not prefs()["ai"]:
+                    return self.reply(403, {"message": "AI assistance is turned off."})
+                status, message = assistant.draft(data)
+                return self.reply(status, {"message": message})
+            if self.path == "/api/review":
                 # Process a pasted link offline. No page fetch, key access or disk write.
                 kind, url = resolve(data.get("url"))
                 if not kind:
@@ -134,7 +193,15 @@ class Dashboard(BaseHTTPRequestHandler):
                 description = data.get("description") or ""
                 if not isinstance(description, str):
                     raise ValueError()
-                row = review_link(kind, {"url": url, "content": description}, int(time.time()))
+                now = int(time.time())
+                row = review_link(kind, {"url": url, "content": description}, now)
+                if row is None:
+                    return self.reply(400, {"message": "The link appears older than 48 hours or in the future. Check its original date."})
+                if data.get("posted") is not None:
+                    posted = data["posted"]
+                    if type(posted) is not int or not 0 <= now - posted < 172800:
+                        return self.reply(400, {"message": "Enter a past posting time within 48 hours."})
+                    row.update(posted=posted, timeSource="manual")
                 return self.reply(200, row)
             if self.path != "/api/sweep" or not isinstance(data, dict) or set(data) - {"scope", "topic", "source"}:
                 raise ValueError()
@@ -152,6 +219,9 @@ class Dashboard(BaseHTTPRequestHandler):
             return self.reply(200, snapshot())
         if name in ("/", "/index.html"):
             content, mime = (ROOT / "docs/index.html").read_bytes(), "text/html"
+        elif name in ("/workflow.js", "/workflow.css"):
+            content = (ROOT / "docs" / name[1:]).read_bytes()
+            mime = "text/javascript" if name.endswith(".js") else "text/css"
         elif name in ("/discovery.json", "/leads.json", "/jobs.json"):
             file = DATA / name[1:]
             try:
@@ -210,6 +280,7 @@ def install():
     stop()
     for name in ("mac.py", "companies.txt", "config.toml", "data/boards.json", "data/startups.json", "docs/index.html",
                  "jobwatch/__init__.py", "jobwatch/geo.py", "jobwatch/match.py", "jobwatch/roles.py",
+                 "jobwatch/assistant.py", "jobwatch/budget.py", "docs/workflow.js", "docs/workflow.css",
                  "jobwatch/discovery.py", "jobwatch/startups.py", "jobwatch/leads.py", "sponsors.json"):
         src, dest = ROOT / name, APP / name
         if src.is_file() and src != dest:
@@ -254,6 +325,10 @@ def main():
             print("Agent stopped. Remaining app files:", APP)
     elif cmd == "status":
         print("Dashboard", URL, "· API key", "configured" if KEY.exists() else "off")
+        report = budget.summary(DATA)
+        print("Tavily used or reserved:", report.get("used", "unchecked"), "/", report["limit"], "·",
+              report.get("error", report.get("month", "")))
+        print("Scheduled index searches:", "paused" if prefs()["pauseSearch"] else "enabled" if KEY.exists() else "no key")
         print("In weekday collection window:", in_window(time.time()))
         for name in ("discovery", "leads"):
             d = read_json(DATA / (name + ".json"), {})

@@ -1,0 +1,78 @@
+/* Match the existing Job Watch surfaces in light and dark mode. */
+.toolsLine,.switch,.switches,#budgetSummary,.flowHead,.timeBar,.metricLine{
+  display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px}
+.toolsLine{margin-top:11px;justify-content:space-between;font-size:12px;color:var(--muted)}
+.toolsLine:empty,#toolsFeedback:empty,#aiStatus:empty,#fillFeedback:empty{display:none}
+#budgetSummary{gap:6px 10px;font-variant-numeric:tabular-nums}
+#usedCredits{width:70px;height:7px;accent-color:var(--signal)}
+.switch,dialog label.switch{display:inline-flex;flex-direction:row;align-items:center;gap:7px;
+  font-size:13px;color:var(--ink);cursor:pointer}
+.switch input,dialog label.switch input{margin:0;padding:0;accent-color:var(--signal);width:15px;height:15px}
+.switches{gap:10px 18px}
+#results .timeBar{justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--rule)}
+.timeBar>span,.flowCount{font:500 12px var(--mono);color:var(--signal)}
+#leadStatus{margin:8px 0 14px}
+#leadCount{line-height:1.65}
+#links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+#links .lane{border:1px solid var(--rule);background:var(--panel);border-radius:12px;padding:15px 17px;min-width:0}
+#links .lane:only-child,.lane.wide,#links details{grid-column:1/-1}
+#links .lane .flowHead{justify-content:space-between;gap:4px 8px;margin-bottom:8px}
+#links .lane h3,#prepare h3{font-size:16px;line-height:1.4;margin:0}
+#links .lane h4{color:var(--muted);font:500 12px var(--mono);margin:14px 0 5px}
+#links .lane details{margin:9px 0}
+#links .lane article{padding:12px 0}
+#links .lane article:last-child{padding-bottom:0}
+#links .lane .linkActions .action{padding:6px 9px}
+#links .lane article .related{display:block;font:13px var(--sans);margin-top:7px;color:var(--signal)}
+#links summary,#priority summary,#fillHelp summary{cursor:pointer;color:var(--muted);font-size:13px}
+#links .lane .age{color:var(--signal)}
+#links article a.apply,.apply#formLink,.pick .direct a.apply{color:var(--panel)}
+#links .lane .flowHead a{font-size:12px;color:var(--signal)}
+#fillBookmark{color:var(--signal);text-decoration:underline}
+#priority{border:1px solid var(--rule);border-radius:12px;background:var(--panel);
+  margin:0 0 16px;padding:15px 19px}
+#priority .view{justify-content:flex-start}
+#queueHelp{margin:6px 0 12px}
+.pick{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:5px 12px;
+  padding:11px 0;align-items:center;border-top:1px solid var(--rule);overflow-wrap:anywhere}
+.pick:last-child{padding-bottom:0}
+.pick .rank{font:500 12px var(--mono);color:var(--signal)}
+.pick .direct{gap:6px}
+.pick .title{color:var(--ink);text-decoration:none}
+.pick .title:hover{text-decoration:underline}
+#prepare{width:min(685px,calc(100vw - 22px));overflow-wrap:anywhere}
+#prepare hr{border:0;border-top:1px solid var(--rule);margin:16px 0}
+#prepare label,#prepare .direct{margin:9px 0}
+#prepare .direct{gap:7px}
+#prepare h2{font-size:20px}
+#prepare #prepFlags{font-size:13px;padding:10px 12px;margin-bottom:12px;background:var(--ground);border-radius:6px}
+#questionPreview{max-height:158px;overflow:auto;border-radius:8px;font-size:13px;padding:10px 12px;margin:8px 0}
+#questionPreview .promptRow{border-top:1px solid var(--rule);padding:7px 0}
+#questionPreview .action{padding:3px 9px;margin-left:6px}
+#fillHelp{border-top:1px solid var(--rule);padding-top:11px;font-size:13px}
+#fillHelp summary{color:var(--signal);font-weight:600}
+#fillHelp ol{padding-left:18px}
+#fillHelp li{margin-bottom:6px}
+#aiStatus,#fillFeedback,#toolsFeedback{color:var(--signal)}
+#pace{padding:10px 12px;margin:10px 0 14px;border:1px solid var(--rule);border-radius:8px}
+#pace .metricLine{gap:7px 11px}
+#pace input{width:74px}
+#pace p{margin:8px 0 0}
+#metrics small,#pace small{color:var(--muted)}
+#metrics{margin-bottom:12px}
+#tracking{flex-wrap:wrap}
+#list .right{max-width:355px}
+#emailDraft{overflow-wrap:anywhere}
+#prepare textarea{line-height:1.45}
+@media(max-width:830px){
+ #links{grid-template-columns:minmax(0,1fr)}
+ .pick{grid-template-columns:21px minmax(0,1fr)}
+ .pick .direct{grid-column:2}
+ #priority,.leads,#links .lane{padding:13px}
+ #priority .view{gap:8px}
+ #links article .linkActions{gap:5px}
+ #list .right,.pick .right{max-width:100%}
+ .pick .direct .action,.pick .direct .apply{font-size:12px;padding:6px 8px}
+ #tracker .pr a{max-width:100%}
+ #tracker .pr>div{min-width:0}
+}

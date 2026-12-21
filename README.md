@@ -1,8 +1,14 @@
 # job-watcher
 
-**Start with [Mac and GitHub setup](SETUP.md)** for the weekday schedule, extra boards,
-private hiring leads, and the 48-hour dashboard. On the Mac, **All jobs → Sweep all** runs employer, startup and public-index searches in one click. **Boards only** skips paid searches. **Startups** includes a YC filter. **Tracker** keeps applications, contacts and follow-ups in the current browser. The original watchlist still uses
-the matching and Telegram settings below.
+**[Update or install Job Watch for Mac](SETUP.md#update-an-existing-installation)**. The Mac dashboard runs at [127.0.0.1:8765](http://127.0.0.1:8765/). The installed program and your Git checkout are separate, so run the installer after pulling updates.
+
+- **All jobs** combines employer listings, startups and indexed leads in **Apply first**. **Boards only** uses zero Tavily credits.
+- **LinkedIn & Indeed** separates hiring posts and job links. The default LinkedIn window is under eight hours. **Include 24h** expands it. Verify estimated times on the original listing.
+- **Startups** includes a YC filter. **Tracker** holds application references, contacts, reminders, time logs and results by source in the current browser.
+- **[Credit controls](SETUP.md#how-the-monthly-credit-limit-works)** stop Mac searches at 900 used or reserved, subject to lower provider limits. **Pause automatic Tavily** leaves manual searches and free boards available.
+- **[Prepare](SETUP.md#application-help)** supports manual answers, an optional ChatGPT Project prompt or local Ollama drafts, and reviewed text autofill on permitted employer forms. AI starts off. There is no private candidate profile. Users handle verification, submission and messages themselves.
+
+## Original GitHub watchlist
 
 Watches company career boards directly through their public APIs, scores every
 new posting against your résumé, shows the matches on a static page, and pushes

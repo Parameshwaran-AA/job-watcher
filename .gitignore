@@ -5,3 +5,13 @@ _to_delete/
 Claude outputs/
 unmute_backlog.py
 corpus.json
+
+# Mac user data and exports
+local/
+search.key
+search.tmp
+.env
+.env.*
+monitor.log
+docs/leads.json
+job-watch-tracker*.csv

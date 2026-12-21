@@ -38,6 +38,9 @@ def exercise(page, url, calls, folder):
     assert "Company & founders" in page.inner_text("#peopleLinks")
     assert "Resend" in page.get_by_text("Recruiters ↗").get_attribute("href")
     page.fill("#recordPerson", "Sam Example")
+    page.fill("#recordReceipt", "sample reference")
+    page.fill("#recordResume", "Backend 1")
+    page.fill("#recordVerified", "2020-12-10")
     page.fill("#recordLink", "sam@example.com")
     page.select_option("#recordStage", "referral")
     page.select_option("#recordKind", "Alumni or referral")
@@ -94,6 +97,9 @@ def exercise(page, url, calls, folder):
     page.get_by_text("Edit & contact", exact=True).click()
     assert page.input_value("#recordNotes") == 'Personal note, "private"'
     assert page.input_value("#recordPerson") == "Sam Example"
+    assert page.input_value("#recordReceipt") == "sample reference"
+    assert page.input_value("#recordResume") == "Backend 1"
+    assert page.input_value("#recordVerified") == "2020-12-10"
     assert page.input_value("#recordStage") == "applied"
     assert page.input_value("#recordDate")
     page.click("[data-close=editor]")

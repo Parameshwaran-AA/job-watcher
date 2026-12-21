@@ -338,6 +338,7 @@ dialog .direct a{font-size:13px}
  .card .acts{flex-wrap:wrap}
 }
 </style>
+<link rel="stylesheet" href="workflow.css">
 </head>
 <body>
 <div class="wrap">
@@ -358,11 +359,14 @@ dialog .direct a{font-size:13px}
     <div class="ctl" id="topicBox">
       <label id="topicLabel" for="topic">Search role</label>
       <select id="topic">
-        <option>Software engineer</option><option>Backend engineer</option>
+        <option>Software engineer</option><option selected>Backend engineer</option>
         <option>Machine learning engineer</option><option>Data engineer</option>
         <option>Java Spring Boot developer</option><option>Python developer</option>
         <option>Full stack engineer</option><option>AI engineer</option>
         <option>Platform engineer</option><option>Data scientist</option>
+        <option>Forward deployed engineer</option><option>Inference engineer</option>
+        <option>AI infrastructure engineer</option><option>Member of technical staff</option>
+        <option>Applied AI engineer</option>
       </select>
     </div>
     <div class="ctl" id="sourceBox" hidden>
@@ -376,6 +380,19 @@ dialog .direct a{font-size:13px}
     <button type="button" id="runSweep" hidden disabled>Sweep now</button>
     <span id="sweepCost"></span>
   </div>
+<div class="toolsLine" id="workTools" hidden>
+  <div id="budgetSummary" data-local hidden>
+    <span id="budgetText">Checking credit limit…</span>
+    <progress id="usedCredits" max="900" value="0" hidden></progress>
+    <a href="https://app.tavily.com/" class="minorLink" target="_blank" rel="noreferrer">Usage ↗</a>
+  </div>
+  <div class="switches" data-local hidden>
+    <label class="switch"><input id="pauseSearch" type="checkbox" disabled> Pause automatic Tavily</label>
+    <label class="switch"><input id="alertOpt" type="checkbox" disabled> Mac alerts</label>
+    <label class="switch"><input id="aiOpt" type="checkbox" disabled> AI assistance</label>
+  </div>
+</div>
+<p role="status" class="smalltext" id="toolsFeedback"></p>
   <p id="sweepStatus" role="status" hidden></p>
   <p id="leadsProgress" role="status" hidden></p>
   <div id="startupHub" hidden>
@@ -420,16 +437,20 @@ dialog .direct a{font-size:13px}
     <form id="pasteForm">
       <label for="pasteUrl">Direct LinkedIn post or job, or Indeed job</label>
       <input type="url" id="pasteUrl" required maxlength="4096" placeholder="https://…">
+      <label for="pasteTime">Optional original posting time · your local time, only if known</label>
+      <input id="pasteTime" type="datetime-local">
       <label for="pasteDetails">Optional requirements excerpt · first 1,600 characters</label>
       <textarea id="pasteDetails" maxlength="1600" rows="2" placeholder="Paste the role, skills and experience here"></textarea>
-      <p>Processed on this Mac. Only the link and extracted signals are saved in this browser for 48 hours. No credits used.</p>
+      <p>Processed on this Mac. The link, posting time and extracted signals stay in this browser for up to 48 hours. No credits used.</p>
       <button type="submit">Add link</button> <span id="pasteFeedback" role="status"></span>
     </form>
   </details>
   <details id="checks"><summary>Source checks</summary><pre id="health"></pre></details>
 </section>
 <section id="results" hidden>
-  <h2>Direct links</h2>
+  <div class="timeBar"><h2>Hiring posts &amp; jobs</h2><span id="windowExtra">Under 8h</span>
+    <label class="switch"><input id="dayWindow" type="checkbox"> Include 24h</label>
+  </div>
   <p id="leadStatus" role="status"></p>
   <div class="searchRow">
     <select aria-label="Filter saved links by source" id="leadSource">
@@ -443,6 +464,16 @@ dialog .direct a{font-size:13px}
   </div>
   <p id="leadCount"></p>
   <div id="links"></div>
+</section>
+<section id="priority" hidden>
+  <div class="view">
+    <h2>Apply first</h2>
+    <span id="priorityCount" class="smalltext"></span>
+    <label class="switch"><input id="queueDay" type="checkbox"> Include 24h</label>
+    <button class="action" id="queueMore">Show all</button>
+  </div>
+  <p class="smalltext" id="queueHelp"></p>
+  <div id="queueList"></div>
 </section>
 <section id="boardContent">
 <details id="miniLeads" class="leads" hidden>
@@ -554,6 +585,55 @@ dialog .direct a{font-size:13px}
 <p class="count" id="count"></p>
 <div id="list"></div>
 </section>
+<dialog id="prepare" aria-labelledby="prepTitle">
+  <button type="button" class="action dialogClose" data-close="prepare">Close</button>
+  <div class="eyebrow">APPLICATION REVIEW</div>
+  <h2 id="prepTitle">Prepare application</h2>
+  <p id="prepMeta" class="smalltext"></p>
+  <div id="prepFlags"></div>
+  <div id="questionPreview" class="panel"></div>
+  <p id="prepGuide"></p>
+  <div class="direct"><a id="formLink" class="apply" target="_blank" rel="noreferrer">Open original ↗</a>
+    <button class="action" id="prepContact">Find a contact</button>
+    <button class="action" id="prepTrack">Confirm application</button></div>
+  <hr>
+  <div class="view">
+    <h3>Written answers</h3>
+    <label class="switch" data-local><input type="checkbox" id="prepAI"> AI assistance</label>
+  </div>
+  <p class="smalltext">Use only where permitted. Entries below are cleared on close. Nothing is submitted here.</p>
+  <label>Question from the form
+    <textarea autocomplete="off" id="promptQuestion" rows="2" maxlength="1200" placeholder="What interests you about this team?"></textarea>
+  </label>
+  <div id="withAI" hidden>
+    <label>Relevant facts or requirements for this draft only
+      <textarea autocomplete="off" id="promptFacts" rows="3" maxlength="3500" placeholder="Use a verified project or your own first draft. Leave private identifiers out."></textarea>
+    </label>
+    <div class="direct"><button class="action" id="projectCopy">Copy Project prompt</button>
+      <a id="projectOpen" target="_blank" rel="noreferrer" href="https://chatgpt.com/">Open ChatGPT ↗</a>
+      <button class="action" id="localDraft">Draft with Ollama</button></div>
+    <p class="smalltext">Paste the prompt into your ChatGPT Project, then paste the answers below. Or run Ollama with llama3.2:3b on this Mac using your facts above. No OpenAI API key.</p>
+  </div>
+  <p id="aiStatus" role="status"></p>
+  <label>Answers for review · one field per line
+    <textarea autocomplete="off" id="reviewAnswers" rows="5" maxlength="12000" placeholder="First name: …&#10;Email: …&#10;Why this role?: …"></textarea>
+  </label>
+  <div class="direct"><button class="action" id="plainCopy">Copy answers</button>
+    <button class="action" id="resetAnswers">Clear text</button></div>
+  <details id="fillHelp">
+    <summary>Fill an employer form without AI</summary>
+    <p>Works on supported Greenhouse, Lever and Ashby job pages where the employer allows it. Use Safari AutoFill or the site’s own tools elsewhere.</p>
+    <ol>
+      <li>Once, drag <a id="fillBookmark" class="minorLink" draggable="true">Job Watch Fill</a> to your Favorites bar. The bookmark contains the tool only.</li>
+      <li>Open the official application. On that page, click the bookmark and leave its first prompt blank to see supported empty fields.</li>
+      <li>Enter exact field labels and your reviewed answers above. Copy the approved fields here, then click the bookmark on the same form and paste.</li>
+    </ol>
+    <label class="switch"><input type="checkbox" id="allowFill"> I checked this site permits autofill and reviewed these answers.</label>
+    <button id="copyPacket" class="action primary" disabled>Copy approved fields</button>
+    <p id="fillFeedback" role="status"></p>
+    <p>Check every field on the employer page. Handle uploads, verification, eligibility and submission yourself. Clear your clipboard when finished.</p>
+  </details>
+</dialog>
 <dialog id="tracker" aria-labelledby="trackerTitle">
   <button type="button" class="action dialogClose" data-close="tracker">Close</button>
   <div class="eyebrow">JOB WATCH / PRIVATE</div>
@@ -572,7 +652,17 @@ dialog .direct a{font-size:13px}
     <button class="action" id="downloadAll">Export CSV</button>
     <button class="action" id="uploadAll">Import CSV</button>
   </div>
-  <details id="metrics"><summary>Results by source</summary><div id="funnel"></div></details>
+  <section id="pace">
+    <div class="metricLine"><label for="todayMinutes">Total minutes today</label>
+      <input id="todayMinutes" type="number" min="0" max="1440" step="1" placeholder="0">
+      <button class="action" id="todaySave">Save time</button><small id="timeGoal" role="status"></small></div>
+    <p id="paceSummary"></p>
+    <p class="smalltext" id="paceAdvice"></p>
+  </section>
+  <details id="metrics"><summary>Results by source</summary>
+    <p>Replies or later per application · last 30 days</p><p id="recentRates" class="smalltext"></p>
+    <p class="smalltext">With at least five applications from a source, its reply rate breaks ties in Apply first. Your records stay in this browser.</p>
+    <p>All-time counts, including outreach before applying</p><div id="funnel"></div></details>
   <div id="trackerList"></div>
   <p class="smalltext">Saved in this browser for this address. Export a private backup before clearing browser data.</p>
 </dialog>
@@ -594,16 +684,20 @@ dialog .direct a{font-size:13px}
     <div class="formGrid">
       <label>Stage<select id="recordStage"></select></label>
       <label>Application date<input type="date" id="recordDate"></label>
+      <label>Application ID or confirmation<input id="recordReceipt" maxlength="140" placeholder="Reference number, no private links"></label>
+      <label>Résumé version used<input id="recordResume" maxlength="100" placeholder="Name only, no upload"></label>
       <label>Contact name<input id="recordPerson" maxlength="110" placeholder="Name from the listing or profile"></label>
       <label>Contact type<select id="recordKind"><option>Recruiter</option><option>Hiring manager</option><option>Founder</option><option>Alumni or referral</option><option>Post author</option></select></label>
       <label class="wide">Public work email or profile URL<input id="recordLink" maxlength="500" placeholder="name@company.com or https://…"></label>
+      <label>Contact verified on<input type="date" id="recordVerified"></label>
       <label>Last contacted<input type="date" id="recordLast"></label>
       <label>Follow up on<input type="date" id="recordNext"><button class="reset" id="followPreset" type="button">In 5 weekdays</button></label>
       <label class="wide">Notes<input id="recordNotes" maxlength="1000" placeholder="Referral details, résumé version or next action"></label>
     </div>
     <details id="draftNote"><summary>Draft a message</summary>
       <label style="margin-top:8px">One relevant project or result<input id="recordProof" maxlength="280" placeholder="One sentence about your relevant experience"></label>
-      <p><button type="button" class="action" id="makeDraft">Create draft</button></p>
+      <p><button type="button" class="action" id="makeDraft">Create draft</button>
+        <button type="button" class="action" id="followNote">Follow-up draft</button></p>
       <textarea rows="5" id="messageDraft" maxlength="2000" aria-label="Message draft" placeholder="Review and edit before sending"></textarea>
       <div class="direct"><button class="action" type="button" id="copyDraft">Copy text</button>
         <a id="emailDraft" hidden>Open email draft ↗</a><span id="copyState" role="status" class="smalltext"></span></div>
@@ -637,6 +731,7 @@ dialog .direct a{font-size:13px}
 </div>
 
 </div>
+<script src="workflow.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 let DATA = {jobs: [], companies: [], generated: 0};
@@ -647,6 +742,18 @@ const STAGES={saved:"Saved",referral:"Referral requested",applied:"Applied",repl
   screen:"Phone screen",onsite:"Interview",offer:"Offer",rejected:"Rejected",closed:"Closed / withdrawn"};
 const STORE="jobwatch.applied.v1", CHART_FIELDS=["replied","screen","onsite","offer"];
 let APPLIED={}, EDITING=null, CLOSED={}, PENDING=null;
+const byOpening=new Map();
+function loadRecords(rows){
+  APPLIED=rows;
+  byOpening.clear();
+  for(const [id,record] of Object.entries(rows)){
+    for(const url of [record.url,record.relatedJob,record.postLink]){
+      if(!url)continue;
+      const key=linkId(url), prior=APPLIED[byOpening.get(key)];
+      if(!prior||["saved","referral"].includes(prior.stage))byOpening.set(key,id);
+    }
+  }
+}
 function readTracker(){
   try{
     const records=JSON.parse(localStorage.getItem(STORE)||"{}");
@@ -664,7 +771,7 @@ function trackerCounts(){
   $("dueBtn").textContent=count+" due";
 }
 function persist(rows){
-  try{localStorage.setItem(STORE,JSON.stringify(rows));APPLIED=rows;}
+  try{localStorage.setItem(STORE,JSON.stringify(rows));loadRecords(rows);}
   catch{alert("Could not save. Check available browser storage or private browsing mode.");return false;}
   trackerCounts();
   if($("tracker").open)renderTracker();
@@ -673,7 +780,9 @@ function persist(rows){
 }
 function recordFor(j){
   if(Object.hasOwn(APPLIED,j.id))return j.id;
-  return Object.keys(APPLIED).find(id=>j.url && APPLIED[id].url===j.url);
+  for(const url of [j.url,j.relatedJob,j.postLink]){
+    if(url&&byOpening.has(linkId(url)))return byOpening.get(linkId(url));
+  }
 }
 function isTracked(j){
   const id=recordFor(j);
@@ -703,17 +812,23 @@ function showNetwork(){
   const j=EDITING, company=$("recordCompany").value.trim(), role=$("recordRole").value.trim();
   const links=$("peopleLinks"), evidence=$("contactEvidence");
   links.replaceChildren();
-  evidence.textContent=j.inbox?"Recruiting inbox mentioned in the listing. Check its purpose before writing. ":
+  evidence.textContent=j.recruiter?(j.contactKind||"Recruiter")+" named in the listing · "+j.recruiter+". Verify on the original before writing. ":
+    j.inbox?"Recruiting inbox mentioned in the listing. Check its purpose before writing. ":
     j.source==="LinkedIn posts"?"Start with the original post and check who is hiring.":
     "No confirmed recruiter listed. Look for a team or referral connection.";
   if(j.inbox)evidence.append(document.createTextNode(j.inbox));
+  if(j.relatedJob)links.append(anchor("Linked opening ↗",j.relatedJob));
+  if(j.postLink)links.append(anchor("Hiring post ↗",j.postLink));
   if(j.source==="LinkedIn posts")links.append(anchor("Open post ↗",j.url));
   if(j.ycUrl)links.append(anchor("Company & founders ↗",j.ycUrl));
   else if(j.yc)links.append(anchor("YC founders ↗","https://www.ycombinator.com/founders"));
   if(company){
     const people=q=>"https://www.linkedin.com/search/results/people/?keywords="+encodeURIComponent('"'+company+'" '+q);
     const team=j.team || (/data/i.test(role)?"data":/machine learning|\bAI\b|\bML\b/i.test(role)?"machine learning":"engineering");
+    if(j.recruiter)links.append(anchor("Check "+j.recruiter+" ↗",people('"'+j.recruiter+'"')));
     links.append(anchor("Recruiters ↗",people('("technical recruiter" OR "talent acquisition")')),
+      anchor("Hiring posts ↗","https://www.linkedin.com/search/results/content/?keywords="+
+        encodeURIComponent('"'+company+'" "'+role+'" hiring')+"&sortBy=%22date_posted%22"),
       anchor("Team leads ↗",people('"'+team+'" ("manager" OR "lead" OR "head")')),
       anchor("UB alumni ↗",people('"University at Buffalo"')),
       anchor("Employees ↗",people(role)));
@@ -747,17 +862,21 @@ function editRecord(j,stage){
   $("recordDate").value=a.date||"";
   $("recordLast").value=a.last||"";
   $("recordNext").value=a.next||"";
-  $("recordPerson").value=a.person||"";
-  $("recordKind").value=a.kind||(j.source==="LinkedIn posts"?"Post author":"Recruiter");
-  $("recordLink").value=a.contact||j.inbox||"";
+  $("recordPerson").value=a.person??EDITING.recruiter??"";
+  $("recordReceipt").value=a.receipt||"";
+  $("recordResume").value=a.resumeVersion||"";
+  $("recordVerified").value=a.verified||"";
+  $("recordVerified").max=day();
+  $("recordKind").value=a.kind||EDITING.contactKind||(j.source==="LinkedIn posts"?"Post author":"Recruiter");
+  $("recordLink").value=a.contact??(EDITING.recruiter?"":EDITING.inbox||"");
   $("recordNotes").value=a.notes||"";
   $("recordProof").value=a.proof||"";
   $("messageDraft").value=a.draft||"";
   $("draftNote").open=false;
   $("copyState").textContent="";
   $("promptState").textContent="";
-  $("viewOriginal").href=validUrl(j.url);
-  $("viewOriginal").hidden=!validUrl(j.url);
+  $("viewOriginal").href=validUrl(EDITING.url);
+  $("viewOriginal").hidden=!validUrl(EDITING.url);
   updateStage();showNetwork();updateMail();
   $("editor").showModal();
   $("editor").scrollTop=0;
@@ -772,7 +891,13 @@ function storeStage(job,updates){
   const rows=readTracker(), prior=rows[job.id]||{};
   const stage=updates.stage;
   const stages=new Set([...(prior.history||[]),prior.stage,stage].filter(Boolean));
-  rows[job.id]={...job,...prior,...updates,id:job.id,origin:prior.origin||sourceLabel(job),
+  if(!Object.hasOwn(updates,"next")&&stage==="applied"&&!prior.next)
+    updates.next=plusWeekdays(updates.date);
+  if(stage!==prior.stage&&["replied","screen","onsite","offer","closed","rejected"].includes(stage)
+      &&(!updates.next||updates.next===prior.next))updates.next="";
+  const submittedAt=updates.date===prior.date?prior.submittedAt:
+    updates.date===day()&&stage==="applied"?Math.floor(Date.now()/1000):null;
+  rows[job.id]={...job,...prior,...updates,submittedAt,id:job.id,origin:prior.origin||sourceLabel(job),
     stageDate:stage===prior.stage?prior.stageDate:day(),history:[...stages]};
   return persist(rows);
 }
@@ -781,16 +906,17 @@ function rerender(){
   else render();
 }
 function initTracker(){
-  APPLIED=readTracker();trackerCounts();
+  loadRecords(readTracker());trackerCounts();
   for(const [k,v] of Object.entries(STAGES))$("recordStage").add(new Option(v,k));
   for(const el of document.querySelectorAll("[data-close]"))el.onclick=()=>$(el.dataset.close).close();
-  $("recordStage").onchange=updateStage;
+  $("recordStage").onchange=()=>{
+    updateStage();
+    if(!$("recordNext").value&&$("recordStage").value==="applied")$("recordNext").value=plusWeekdays($("recordDate").value);
+  };
   for(const id of ["recordCompany","recordRole","recordLink"])$(id).oninput=()=>{showNetwork();updateMail();};
   $("messageDraft").oninput=updateMail;
   $("followPreset").onclick=()=>{
-    const d=new Date();
-    for(let left=5;left;){d.setDate(d.getDate()+1);if(d.getDay()%6!==0)left--;}
-    $("recordNext").value=day(d);
+    $("recordNext").value=plusWeekdays();
   };
   $("makeDraft").onclick=()=>{
     const company=$("recordCompany").value.trim(),role=$("recordRole").value.trim(),person=$("recordPerson").value.trim();
@@ -815,6 +941,7 @@ function initTracker(){
     if(storeStage(EDITING,{company:val("recordCompany"),title:val("recordRole"),stage:val("recordStage"),
       date:val("recordDate"),person:val("recordPerson"),contact:val("recordLink"),kind:val("recordKind"),
       last:val("recordLast"),next:val("recordNext"),notes:val("recordNotes"),proof:val("recordProof"),
+      receipt:val("recordReceipt"),resumeVersion:val("recordResume"),verified:val("recordVerified"),
       draft:val("messageDraft")})){
       $("editor").close();
       if(!$("tracker").open)toast("Record saved.");
@@ -839,7 +966,7 @@ function initTracker(){
   $("importFile").onchange=importTracker;
   window.addEventListener("storage",e=>{
     if(e.key===STORE||e.key===null){
-      APPLIED=readTracker();trackerCounts();rerender();
+      loadRecords(readTracker());trackerCounts();rerender();
       if($("tracker").open)renderTracker();
     }
   });
@@ -848,7 +975,7 @@ function renderTracker(){
   const all=Object.entries(APPLIED), term=$("trackQuery").value.toLowerCase().trim(),filter=$("trackFilter").value;
   const list=$("trackerList");
   const rows=all.filter(([,a])=>(filter==="all"||(filter==="due"?due(a):filter===a.stage))&&
-    [a.title,a.company,a.person,a.notes,a.origin].join(" ").toLowerCase().includes(term))
+    [a.title,a.company,a.person,a.notes,a.origin,a.receipt,a.resumeVersion].join(" ").toLowerCase().includes(term))
     .sort(([,a],[,b])=>Number(!!due(b))-Number(!!due(a)) || (b.stageDate||"").localeCompare(a.stageDate||""));
   $("trackerSummary").textContent=all.filter(([,a])=>a.date).length+" applied · "+all.filter(([,a])=>a.stage==="saved").length+
     " saved · "+all.filter(([,a])=>due(a)).length+" follow-ups due · "+rows.length+" shown";
@@ -892,12 +1019,15 @@ function renderTracker(){
     for(const v of cols)tr.insertCell().textContent=v;
   }
   $("funnel").replaceChildren(table);
+  renderPace();
 }
 
 const CSV_FIELDS={date_applied:"date",stage:"stage",stage_date:"stageDate",company:"company",title:"title",
  location:"location",score:"score",live_days:"liveDays",url:"url",origin:"origin",source:"source",contact_name:"person",
  contact_type:"kind",contact:"contact",last_contact:"last",follow_up:"next",notes:"notes",proof:"proof",
- draft:"draft",team:"team",yc_profile:"ycUrl",listing_inbox:"inbox"};
+ draft:"draft",team:"team",yc_profile:"ycUrl",listing_inbox:"inbox",listing_recruiter:"recruiter",
+ listing_contact_type:"contactKind",related_job:"relatedJob",hiring_post:"postLink",verified_on:"verified",
+ application_reference:"receipt",resume_version:"resumeVersion",found_at:"found",submitted_at:"submittedAt"};
 function csvCell(value){
   let text=String(value??"");
   if(/^[\s]*[=+@-]/.test(text))text="'"+text;
@@ -1009,6 +1139,7 @@ function render(){
     (s.sort==="priority"?fits(b).priority-fits(a).priority:0)||(b.posted||b.found)-(a.posted||a.found));
   const n=new Set(rows.map(j=>companyKey(j.company))).size;
   const visible=spread(rows,$("spread").value);
+  renderPicks(rows,now);
   $("headline").textContent=rows.length+(startupPage?" startup":" matching")+(rows.length===1?" role":" roles")+
     " across "+n+(n===1?" employer":" employers");
   $("count").textContent="Showing "+visible.length+" of "+rows.length+" roles · "+n+" distinct employers"
@@ -1057,6 +1188,9 @@ function jobCard(j,now){
     const warn=document.createElement("strong");warn.className="smallWarn";
     warn.textContent=(info.textContent?" · ":"")+"Check sponsorship or citizenship restriction";info.append(warn);
   }
+  if(j.questions?.length)info.append((info.textContent?" · ":"")+j.questions.length+" form fields");
+  if(j.sponsorship==="mentioned"&&!j.visaWarning)info.append((info.textContent?" · ":"")+"Sponsorship mentioned · verify");
+  if(j.recruiter)info.append((info.textContent?" · ":"")+"Hiring contact listed");
   if(j.inbox)info.append((info.textContent?" · ":"")+"Recruiting inbox listed");
   if(info.textContent)left.append(info);
   if(j.score!=null){
@@ -1074,18 +1208,19 @@ function actionsFor(j){
     const apply=anchor(openOnly?"Open post ↗":"Apply ↗",validUrl(j.applyUrl)||j.url);
     apply.className="apply";
     if(!openOnly)apply.onclick=()=>setTimeout(()=>ask(j),350);
-    actions.push(apply);
+    actions.push(button("Prepare",()=>prepare(j)),apply);
   }
   return actions;
 }
 function asLead(j){
-  return {...j,id:"url:"+j.url,company:"",location:""};
+  return {...j,id:"url:"+j.url,company:j.company||"",location:j.location||""};
 }
 let fullPreview=false;
 $("togglePreview").onclick=()=>{fullPreview=!fullPreview;renderLeadSummary(Date.now()/1000);};
 function renderLeadSummary(now){
   const seen=new Set(), leads=[];
-  for(const j of [...(indexData.leads||[]),...savedLinks(now),...(indexData.review||[])]){
+  for(const j of linkPool(now)){
+    if(j.source!=="Indeed"&&!inHours(j,now,$("queueDay").checked?24:8))continue;
     if(!isFresh(j,now)||!validUrl(j.url)||seen.has(j.url)||isTracked(asLead(j))||
        !includesWords(j,$("keyword").value)||($("avoid").checked&&j.visaWarning))continue;
     seen.add(j.url);leads.push(j);
@@ -1105,7 +1240,7 @@ function renderLeadSummary(now){
     const article=document.createElement("article");article.className="row miniRow";
     const main=document.createElement("div"),sub=document.createElement("div");
     const a=anchor(j.title,j.url);a.className="title";
-    sub.className="smalltext";sub.textContent=j.source+" · "+(j.posted?"Estimated "+ago(j.posted):"Date unknown")+
+    sub.className="smalltext";sub.textContent=j.source+" · "+ageLabel(j)+
       (j.visaWarning?" · Check visa restriction":"");
     main.append(a,sub);
     const actions=document.createElement("div");actions.className="right";actions.append(...actionsFor(asLead(j)));
@@ -1179,7 +1314,7 @@ document.addEventListener("click", e => {
 
 // ---- did-you-apply prompt ----
 function ask(job){
-  if($("editor").open || $("tracker").open)return;
+  if(isTracked(job)||$("editor").open || $("tracker").open || $("prepare").open)return;
   PENDING=job;
   $("modalTitle").textContent=job.title;
   $("modalCo").textContent=[job.company,job.location].filter(Boolean).join(" · ");
@@ -1191,6 +1326,9 @@ $("mYes").onclick=()=>{
   if(!PENDING)return;
   const id=recordFor(PENDING)||PENDING.id;
   const job={...PENDING,id};
+  if(isTracked(job)){
+    $("mNo").click();toast("Already tracked. Check the saved record before applying again.");return;
+  }
   const stage=$("modalStage").value;
   if(storeStage(job,{stage,date:APPLIED[id]?.date||day()})){
     PENDING=null;$("modal").hidden=true;
@@ -1351,54 +1489,9 @@ function showLeads(){
     "\nHits can include profiles, list pages and duplicates. Undated links are included in the direct count.":"No indexed search yet.";
   $("status").textContent=localMode?"Weekdays 8 am–8 pm Pacific · "+(web.generated?"Last indexed search "+ago(web.generated):"No indexed search yet"):
     "Open a search below. Automatic searches and private links are available on your Mac.";
-  $("leadStatus").textContent="Dates and requirements are estimates from search results. Check the original for location and sponsorship.";
+  $("leadStatus").textContent="LinkedIn times are estimates unless you enter a time. Verify dates on the original. Indeed shows the last 48h.";
   if(stats.some(([,s])=>s.error))$("leadStatus").textContent+=" Search error. See Source checks.";
-  const saved=savedLinks(now), savedUrls=new Set(saved.map(j=>j.url));
-  const candidates=new Map(), qualified=new Set();
-  for(const j of [...saved,...(web.review||[]),...(web.leads||[])]){
-    if(!isFresh(j,now))continue;
-    let url;
-    try{url=new URL(j.url);}catch{continue;}
-    if(url.protocol!=="https:" || url.username || url.password || !["www.linkedin.com","www.indeed.com"].includes(url.host))continue;
-    const prior=candidates.get(j.url);
-    if(prior){
-      candidates.set(j.url,{...j,skills:[...new Set([...(j.skills||[]),...(prior.skills||[])])],
-        expMin:j.expMin??prior.expMin,expMax:j.expMin==null?prior.expMax:j.expMax,visaWarning:j.visaWarning||prior.visaWarning});
-    }else candidates.set(j.url,j);
-  }
-  for(const j of web.leads||[])if(isFresh(j,now))qualified.add(j.url);
-  const source=$("leadSource").value;
-  const terms=$("leadText").value.trim().toLowerCase().split(/\s+/);
-  const visible=[...candidates.values()].filter(j=>{
-    const words=[j.title,...(j.skills||[])].join(" ").toLowerCase();
-    return (!$("latestOnly").checked || (web.sweep && j.sweep===web.sweep)) &&
-      (!source||source===j.source) && terms.every(term=>words.includes(term)) &&
-      (!$("strongOnly").checked || qualified.has(j.url)) && (!$("leadVisa").checked || !j.visaWarning);
-  }).sort((a,b)=>Number(qualified.has(b.url))-Number(qualified.has(a.url)) || b.found-a.found);
-  $("leadCount").textContent="Showing "+visible.length+" of "+candidates.size+" links · "+qualified.size+" dated matches · 48h retention";
-  $("links").replaceChildren();
-  if(!visible.length)$("links").textContent=$("latestOnly").checked && web.direct===0?
-    "No direct links returned. Try Open directly above, or clear filters to see earlier links.":candidates.size?"No links match. Clear filters to see all results.":
-    "No direct links yet. Open a platform search above to check for listings the public index missed.";
-  for(const j of visible){
-    const card=document.createElement("article"),meta=document.createElement("small"),a=document.createElement("a");
-    meta.textContent=(web.sweep && j.sweep===web.sweep && j.new?"New · ":"")+j.source+" · "+(j.posted?"Estimated "+ago(j.posted):"Date unknown")+" · Found "+ago(j.found)
-      +(savedUrls.has(j.url)?" · Added manually":"")+(qualified.has(j.url)?" · Dated match":" · Review");
-    a.href=j.url;a.target="_blank";a.rel="noreferrer";
-    a.textContent=j.title+" ↗";
-    card.append(meta,a);
-    const info=document.createElement("p");
-    info.textContent=[...(j.skills||[]),...(j.expMin==null?[]:[expText(j)])].join(" · ");
-    if(j.visaWarning){
-      const warn=document.createElement("strong");
-      warn.textContent=(info.textContent?" · ":"")+"Possible visa restriction";
-      info.append(warn);
-    }
-    if(info.textContent)card.append(info);
-    const actions=document.createElement("div");actions.className="linkActions";
-    actions.append(...actionsFor(asLead(j)));card.append(actions);
-    $("links").append(card);
-  }
+  renderLinks(now);
 }
 function updateCost(){
   if(!localMode)return;
@@ -1423,6 +1516,7 @@ async function checkSweep(){
     if(!res.ok)throw new Error();
     const data=await res.json(), state=data[scope];
     if(sending||version!==pollVersion)return;
+    updateTools(data);
     const reason=!data.weekday?"Manual sweeps resume Monday, Pacific time.":
       leadPage&&!data.key?"Set up your Tavily key with python3 mac.py key. Direct searches still work.":"";
     $("runSweep").disabled=state.busy||!!reason;
@@ -1465,7 +1559,7 @@ async function runNow(all=false){
   lastFinished=-1;
   if(all&&results[1].status==="fulfilled")$("miniLeads").open=true;
   if(leadPage&&results[0].status==="fulfilled"){
-    $("clearLeads").click();$("latestOnly").checked=true;
+    $("latestOnly").checked=false;
   }
   await checkSweep();
   results.forEach((result,i)=>{
@@ -1477,12 +1571,28 @@ $("sweepAll").onclick=()=>runNow(true);
 $("pasteForm").onsubmit=async event=>{
   event.preventDefault();
   try{
-    const row=await postLocal("review",{url:$("pasteUrl").value.trim(),description:$("pasteDetails").value});
+    const t=$("pasteTime").value;
+    if(t&&(!Number.isFinite(Date.parse(t))||Date.parse(t)>Date.now()||Date.now()-Date.parse(t)>=172800000)){
+      $("pasteFeedback").textContent="Use an original posting time within 48 hours.";return;
+    }
+    const row=await postLocal("review",{url:$("pasteUrl").value.trim(),description:$("pasteDetails").value,
+      posted:t?Math.floor(Date.parse(t)/1000):null});
     const saved=savedLinks(Date.now()/1000);
-    if(saved.some(j=>j.url===row.url)){$("pasteFeedback").textContent="Already saved.";return;}
-    localStorage.setItem(savedKey,JSON.stringify([row,...saved]));
+    const existing=saved.find(j=>linkId(j.url)===linkId(row.url));
+    if(existing){
+      if(!t){$("pasteFeedback").textContent="Already saved.";return;}
+      row.found=existing.found;
+      if(!row.matched)Object.assign(row,{title:existing.title,matched:existing.matched,skills:existing.skills});
+      row.visaWarning ||= existing.visaWarning;
+    }
+    localStorage.setItem(savedKey,JSON.stringify([row,...saved.filter(j=>j!==existing)]));
     $("pasteForm").reset();
-    $("pasteFeedback").textContent="Added to Direct links.";
+    if(!row.posted)visibleSections.add(row.source+"-unknown");
+    if(row.posted&&bucket(row,Date.now()/1000)==="earlier")visibleSections.add(row.source+"-earlier");
+    if(row.source!=="Indeed"&&bucket(row,Date.now()/1000)==="day")setWindow(true);
+    $("pasteFeedback").textContent=!row.posted?"Added under Date unknown.":
+      (row.timeSource==="manual"?"Saved with your time.":"Saved with a time estimated from the post link.")+
+      (bucket(row,Date.now()/1000)==="earlier"?" Check Earlier · 24–48h.":"");
     $("clearLeads").click();
   }catch(e){$("pasteFeedback").textContent=e.message;}
 };
@@ -1579,7 +1689,7 @@ if(leadPage){
   if(!localMode)document.querySelector(".searchRow").hidden=true;
 }
 for(const link of document.querySelectorAll("#directoryLinks a")){link.target="_blank";link.rel="noreferrer";}
-initTracker();
+initTracker();initWorkflow();
 if(localMode){
   $("runSweep").hidden=$("sweepStatus").hidden=false;
   updateCost();checkSweep();
