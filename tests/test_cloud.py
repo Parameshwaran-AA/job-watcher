@@ -22,9 +22,13 @@ class Cloud(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.folder = Path(tmp.name)
-        self.repo = "example/job-watch-private"
+        self.repo = setup.REPO
+        self.setup_key = "github_pat_" + "x" * 40
+        self.sync_key = "github_pat_" + "y" * 40
+        self.client = setup.Client("/usr/bin/gh", self.setup_key)
+        self.cfg = dict(gh="/usr/bin/gh", repo=self.repo, identity=42, commit="a"*40)
         self.meta = dict(full_name=self.repo, private=True, visibility="private", fork=False,
-                         default_branch="main", id=42)
+                         default_branch="main", id=42, owner=dict(type="User", login=setup.OWNER))
 
     def test_bundle(self):
         setup.stage(self.folder)
@@ -96,7 +100,7 @@ class Cloud(unittest.TestCase):
                 "leads.json": dict(generated=now-30, leads=[], review=[])}
         states = {k:dict(busy=False, finished=0) for k in ("jobs", "leads")}
         with patch.multiple(mac, DATA=self.folder, STATES=states), patch("time.time", return_value=now), \
-                patch.object(setup, "download", return_value=data), patch("threading.Thread") as worker:
+                patch.object(setup, "keychain", return_value=self.sync_key), patch.object(setup, "download", return_value=data), patch("threading.Thread") as worker:
             setup.sync()
             self.assertEqual(mac.snapshot()["sync"]["snapshot"], now-20)
             self.assertEqual(mac.start_sweep("jobs")[0], 204)
@@ -138,8 +142,7 @@ class Cloud(unittest.TestCase):
         record = self.folder/"identity.json"
         meta = dict(self.meta, full_name=self.repo)
         def api(binary, cmd, *args):
-            if "user/repos" in args:
-                self.assertIn("private=true", args)
+            self.assertTrue(args[-1].startswith(setup.BASE))
             if args[-1].endswith("git/ref/heads/main"):
                 return json.dumps({"object":{"sha":git("rev-parse", "main")}})
             return json.dumps(meta)
@@ -147,58 +150,147 @@ class Cloud(unittest.TestCase):
             return subprocess.check_output(["git", *args], cwd=bare).decode().strip()
         env = dict(GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0="url."+bare.as_uri()+".insteadOf",
                    GIT_CONFIG_VALUE_0="https://github.com/"+self.repo+".git", GIT_ALLOW_PROTOCOL="file")
-        with patch.dict(os.environ, env), patch.object(setup, "gh", side_effect=api) as calls, \
+        with patch.object(self.client, "env", return_value=env), patch.object(setup, "gh", side_effect=api) as calls, \
                 patch.object(runner, "gh", side_effect=api):
-            one = setup.publish("/usr/bin/gh", self.repo, record)
-            two = setup.publish("/usr/bin/gh", self.repo, record)
+            one = setup.publish(self.client, record)
+            two = setup.publish(self.client, record)
             self.assertEqual(one, two)
-            self.assertEqual(sum("user/repos" in c.args for c in calls.call_args_list), 1)
+            self.assertFalse(any("user/repos" in c.args for c in calls.call_args_list))
+            with self.assertRaisesRegex(SystemExit, "empty"):
+                setup.publish(self.client, self.folder/"no-record.json")
+            self.assertNotIn("github_pat_", record.read_text())
             self.assertEqual(git("rev-list", "--count", "main"), "1")
             self.assertEqual(set(git("ls-tree", "-r", "--name-only", "main").splitlines()),
                              set(setup.FILES) | {"companies.txt", "config.toml", ".github/workflows/collect.yml"})
             self.assertNotIn("profile", git("show", "main:config.toml"))
             record.write_text(json.dumps(dict(one, commit="0"*40)))
             with self.assertRaises(SystemExit):
-                setup.publish("/usr/bin/gh", self.repo, record)
+                setup.publish(self.client, record)
 
-    def test_installer_billing_gate_and_secret_channel(self):
+    def test_organization_or_other_owner_stops_before_git(self):
+        for owner in [dict(type="Organization",login=setup.OWNER), dict(type="User",login="Other")]:
+            data = json.dumps(dict(self.meta, owner=owner))
+            with patch.object(setup,"gh",return_value=data), patch.object(runner,"gh",return_value=data), \
+                    patch.object(setup, "stage") as stage, self.assertRaisesRegex(SystemExit,"personal"):
+                setup.publish(self.client, self.folder/"record.json")
+            stage.assert_not_called()
+
+    def test_cli_isolation(self):
+        env = dict(GH_TOKEN="global", GITHUB_TOKEN="global", GH_DEBUG="api", GH_CONFIG_DIR="/old",
+                   GH_REPO="org/repo", GIT_CONFIG_COUNT="3", GIT_TRACE="1", HTTPS_PROXY="old")
+        with patch.dict(os.environ, env), patch.object(subprocess, "run") as call:
+            runner.gh(self.client, "api", setup.BASE)
+            args = call.call_args.args[0]
+            child = call.call_args.kwargs["env"]
+            self.assertEqual(child["GH_TOKEN"], self.setup_key)
+            self.assertNotIn(self.setup_key, str(args))
+            self.assertEqual(child["GH_CONFIG_DIR"], child["HOME"])
+            self.assertNotIn(child["HOME"], ["/old", str(Path.home())])
+            self.assertEqual(child["GIT_CONFIG_GLOBAL"], os.devnull)
+            self.assertFalse(set(env).intersection(child) - {"GH_TOKEN", "GH_CONFIG_DIR"})
+            self.assertEqual(os.environ["GH_TOKEN"], "global")
+            call.reset_mock()
+            with self.assertRaises(ValueError):
+                runner.gh("/usr/bin/gh", "api", setup.BASE)
+            for value in ("", "ghp_classic", "github_pat_"+"X"*30+"\nhi"):
+                with self.assertRaises(ValueError):
+                    setup.Client("/usr/bin/gh",value)
+            call.assert_not_called()
+
+    def test_keychain_stdin_and_verify(self):
+        with patch.object(subprocess, "run") as call:
+            call.return_value.stdout = self.sync_key.encode()
+            self.assertEqual(setup.keychain(self.sync_key),self.sync_key)
+            self.assertIn(self.sync_key.encode(),call.call_args_list[0].kwargs["input"])
+            self.assertNotIn(self.sync_key,str([c.args for c in call.call_args_list]))
+            call.return_value.stdout = b""
+            with self.assertRaises(ValueError):
+                setup.keychain(self.sync_key)
+
+    def test_setup_and_renew(self):
         key = self.folder/"key"
         key.write_text("dummy-token")
-        cfg = dict(gh="/usr/bin/gh", repo="Parameshwaran-AA/job-watch-private", identity=42, commit="a"*40)
+        def api(client, cmd, *args, **kwargs):
+            if cmd == "secret":
+                return b""
+            if args[-1].endswith("git/ref/heads/main"):
+                return json.dumps({"object":{"sha":self.cfg["commit"]}})
+            if "variables?" in args[-1]:
+                return '{"variables":[]}'
+            return json.dumps(self.meta)
         with patch.object(setup, "in_window", return_value=True), \
-                patch.object(setup.shutil, "which", return_value=cfg["gh"]), \
-                patch.object(setup, "gh", return_value=b"Parameshwaran-AA") as request, \
-                patch.object(setup, "usage"), patch.object(setup, "publish", return_value=cfg) as publish, \
+                patch.object(setup.shutil, "which", return_value=self.cfg["gh"]), \
+                patch.object(setup, "gh", side_effect=api) as request, patch.object(runner,"gh",side_effect=api), \
+                patch.object(setup, "usage"), patch.object(setup, "publish", return_value=self.cfg) as publish, \
+                patch.object(setup, "prompt", side_effect=[self.setup_key,self.setup_key,self.sync_key,self.sync_key]), \
+                patch.object(setup,"keychain") as save_token, \
                 patch.multiple(mac, DATA=self.folder, KEY=key), patch.object(mac, "stop"), \
                 patch.object(mac, "install") as install, patch("builtins.input", side_effect=["", "FREE"]):
             setup.setup("usage")
             setup.setup()
             publish.assert_not_called()
             install.assert_not_called()
+            save_token.assert_not_called()
             setup.setup()
             self.assertTrue(mac.cloud_enabled())
             install.assert_called_once()
+            save_token.assert_called_once_with(self.sync_key)
             secret = [c for c in request.call_args_list if "secret" in c.args]
             self.assertEqual(len(secret), 1)
             self.assertEqual(secret[0].kwargs["data"], b"dummy-token")
             self.assertNotIn("dummy-token", str([c.args for c in request.call_args_list]))
-            self.assertNotIn("dummy-token", (self.folder/"cloud.json").read_text())
-            self.assertEqual(request.call_args.args[1:4], ("workflow", "run", "collect.yml"))
+            saved = (self.folder/"cloud.json").read_text()
+            self.assertNotIn("dummy-token", saved)
+            self.assertNotIn("github_pat_", saved)
+            self.assertIn(setup.BASE+"/actions/workflows/collect.yml/dispatches", request.call_args.args)
+            request.reset_mock()
+            setup.setup("renew")
+            self.assertEqual(save_token.call_count,2)
+            self.assertEqual(request.call_count,1)
+            self.assertIn("artifacts?", request.call_args.args[-1])
+            install.assert_called_once()
+
+    def test_same_token_never_persisted(self):
+        key = self.folder/"key"
+        key.write_text("dummy-token")
+        with patch.object(setup.shutil, "which", return_value=self.cfg["gh"]), \
+                patch.object(setup, "usage"), patch.object(setup, "publish", return_value=self.cfg), \
+                patch.object(setup, "prompt", return_value=self.setup_key), \
+                patch.object(setup, "keychain") as save_token, patch.multiple(mac, DATA=self.folder, KEY=key), \
+                patch("builtins.input", return_value="FREE"), self.assertRaisesRegex(SystemExit,"different"):
+            setup.setup()
+        save_token.assert_not_called()
+        self.assertFalse((self.folder/"cloud.json").exists())
+
+    def test_activation_rechecks_head(self):
+        for exists in (True, False):
+            variables = [{"name":"JOBWATCH_COMMIT"}] if exists else []
+            with patch.object(setup,"remote"), patch.object(setup, "gh", side_effect=[
+                json.dumps(dict(object=dict(sha=self.cfg["commit"]))), json.dumps(dict(variables=variables)), b""
+            ]) as calls:
+                setup.activate(self.client,self.cfg)
+                self.assertIn("PATCH" if exists else "POST", calls.call_args.args)
+        with patch.object(setup,"remote"), patch.object(setup,"gh",return_value='{"object":{"sha":"other"}}') as calls:
+            with self.assertRaises(ValueError):
+                setup.activate(self.client,self.cfg)
+            calls.assert_called_once()
 
     def test_usage_read_only_does_not_infer_missing_values(self):
         key = self.folder/"key"
         key.write_text("example-only")
         report = io.StringIO()
-        replies = [ValueError(), json.dumps(dict(active_caches_size_in_bytes=5000000, active_caches_count=1)),
+        replies = [json.dumps(dict(active_caches_size_in_bytes=5000000, active_caches_count=1)),
                    json.dumps(dict(total_count=2, artifacts=[dict(expired=False, size_in_bytes=3500000),
-                                                             dict(expired=True, size_in_bytes=5000000)])),
-                   ValueError(), ValueError()]
+                                                             dict(expired=True, size_in_bytes=5000000)]))]
         with patch.object(setup, "gh", side_effect=replies) as calls, patch.object(mac, "KEY", key), \
+                patch.object(setup, "urlopen", side_effect=ValueError()) as public, \
                 patch.object(setup.budget, "usage", return_value=dict(account=dict(
                     plan_usage=42, plan_limit=1000, paygo_usage=0))), redirect_stdout(report):
-            setup.usage("gh", "example")
-        self.assertTrue(all(c.args[1]=="api" and len(c.args)==3 for c in calls.call_args_list))
-        self.assertIn("Account totals unavailable", report.getvalue())
+            setup.usage(self.client)
+        self.assertTrue(all(c.args[1]=="api" and len(c.args)==3 and c.args[-1].startswith(setup.BASE)
+                            for c in calls.call_args_list))
+        self.assertTrue(all("Authorization" not in c.args[0].headers for c in public.call_args_list))
+        self.assertIn("Cache unavailable", report.getvalue())
         self.assertIn("5.00 MB", report.getvalue())
         self.assertIn("3.50 MB", report.getvalue())
         self.assertIn("42 of 1000", report.getvalue())

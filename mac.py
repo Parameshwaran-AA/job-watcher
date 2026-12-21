@@ -273,7 +273,7 @@ def monitor():
                 import cloud_setup
                 cloud_setup.sync()
             except Exception:
-                print("Private sync unavailable. Check gh auth status and cloud runs.", flush=True)
+                print("Private sync unavailable. Check Actions and run python3 cloud_setup.py renew if the sync token expired.", flush=True)
                 try:
                     status = read_json(DATA/"sync.json", {})
                     save(DATA/"sync.json", dict(status, error=True))
@@ -371,7 +371,7 @@ def main():
               report.get("error", report.get("month", "")))
         if state["cloud"]:
             sync = state["sync"]
-            print("Cloud sync:", "unavailable · check gh auth status and Actions" if sync.get("error") else
+            print("Cloud sync:", "unavailable · check Actions and the Job Watch sync token" if sync.get("error") else
                   time.ctime(sync["checked"]) if sync.get("checked") else "waiting for first check")
             print("Last private scan:", time.ctime(sync["snapshot"]) if sync.get("snapshot") else "no snapshot yet")
             if sync.get("search"):

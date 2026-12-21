@@ -8,38 +8,42 @@ Once activated, **job-watch-private** runs scheduled searches in your personal G
 - Leave **Pay as you go** off at [Tavily](https://app.tavily.com/). Use a key dedicated to Job Watch and set a 900-credit monthly limit on that key if available. The installer copies your saved Mac key to the private repository as a GitHub Actions secret through GitHub CLI. Keep it out of chat, Git commits and command arguments. No LinkedIn password or browser session is used.
 - The installer prints a usage report before it changes anything. It cannot verify your payment settings or change them. **Only type FREE after checking both services.** Any other input cancels setup.
 
-## 2. Install once
+## 2. Install once from your Mac
 
-Use the Mac where you already run Job Watch. You need Python 3.11 or later, Git and [GitHub CLI](https://cli.github.com/). If `gh --version` says command not found and you have Homebrew, run `brew install gh`. Without Homebrew, use the macOS installer from [GitHub CLI releases](https://github.com/cli/cli/releases/latest).
+Use the Mac where Job Watch already runs. You need Python 3.11+, Git and [GitHub CLI](https://cli.github.com/). Run `gh --version`. If the command is missing, run `brew install gh` if you have Homebrew, or install the macOS package from [GitHub CLI releases](https://github.com/cli/cli/releases/latest). **Skip GitHub CLI sign-in.** Cancel any pending OAuth screen. This setup uses two dedicated fine-grained tokens. It leaves any existing GitHub CLI sign-in and its permissions unchanged.
 
-Update your existing Git checkout in Terminal. This works even if your clone initially fetched only main.
+1. On [GitHub's new repository page](https://github.com/new?name=job-watch-private), choose **Parameshwaran-AA** as owner, enter **job-watch-private**, select **Private** and leave README, .gitignore and license off. Click **Create repository**. Leave it empty. The default branch should be `main`. Skip creation if you have already created the empty repo or this Mac has installed it before.
+2. Update the existing public checkout in Terminal. This reads the public code without a GitHub sign-in and handles a clone that originally fetched only main.
 
 ```bash
 cd "$HOME/Downloads/job-watcher-git" &&
-git fetch origin refs/heads/feature/startup-job-search:refs/remotes/origin/feature/startup-job-search &&
+git -c credential.helper= fetch https://github.com/Parameshwaran-AA/job-watcher.git refs/heads/feature/startup-job-search:refs/remotes/origin/feature/startup-job-search &&
 if git show-ref --verify --quiet refs/heads/feature/startup-job-search; then
   git switch feature/startup-job-search
 else
   git switch --no-track -c feature/startup-job-search origin/feature/startup-job-search
 fi &&
-git pull --ff-only origin feature/startup-job-search
+git merge --ff-only origin/feature/startup-job-search
 ```
 
-Sign in as the personal owner of job-watcher. The workflow scope lets the CLI publish the private workflow. Use your browser to complete GitHub's prompts.
-
-```bash
-gh auth login --hostname github.com --web --git-protocol https --scopes workflow
-```
-
-If already signed in, use `gh auth refresh -h github.com -s workflow` instead. Check `gh auth status` if needed. Never share a token or authorization code.
-
-Run the installer in the same window.
+3. After the update finishes without errors, run the following in the same Terminal window. No separate build or pip install is needed.
 
 ```bash
 python3 cloud_setup.py
 ```
 
-It checks the account, displays usage and asks for **FREE**. It then creates a private repository, verifies its visibility, sets the secret and activates the verified version. It installs the updated Mac dashboard and stops automatic local scans. This enables the cloud schedule even if automatic Tavily was previously paused on your Mac. If your key is missing, run `python3 mac.py key` and enter it only at the hidden prompt. Then retry setup.
+4. The installer opens a GitHub page for each token as needed. On **both** pages, select **Resource owner → Parameshwaran-AA** and **Only select repositories → job-watch-private**. Leave organization and account permissions empty. Check the table below, including expiration. GitHub automatically includes read access to metadata. If a field is missing, use **Add permissions** under repository permissions. Never choose all repositories.
+5. Click **Generate token** for setup. Paste its value only into Terminal at the hidden **setup token** prompt and press Return. You will see no characters as you paste. Review the usage report and type **FREE** only after confirming spending protection above.
+6. After the collector is published, follow the same steps on the second page for the separate **sync token**. The installer checks that the token can read the private repository's Actions artifacts. Allow the Keychain save if macOS requests it. When Terminal prints **Cloud configured**, [delete just the setup token](https://github.com/settings/personal-access-tokens). Keep the sync token active. Clear the clipboard if you copied a token. Never post tokens or paste them into a shell command.
+
+| Token | Expiration | Repository permissions | Where it goes |
+| --- | --- | --- | --- |
+| Job Watch setup | 1 day | Read and write for Actions, Contents, Secrets, Variables and Workflows | Temporary during publication, setting the secret, activation and initial dispatch |
+| Job Watch sync | 90 days | Actions read-only | Mac Keychain item `local.jobwatcher.github.sync` for downloading snapshots |
+
+[GitHub's token guide](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens) explains repository selection. These permissions are choices you make in GitHub. The installer verifies the target, privacy and required access, but cannot certify that you selected no additional permissions. GitHub tokens also have read access to public information. No private organization permission is required.
+
+The installer uploads the collector to the dedicated repository. It copies your saved Tavily key as the private Actions secret `TAVILY_API_KEY`, activates the verified commit, installs the Mac dashboard and stops its duplicate automatic scans. Cloud searches start even if automatic Tavily was previously paused on your Mac. If your key is missing, use `python3 mac.py key` and enter it at the hidden prompt, then retry setup. If you want to stay local, skip cloud setup and run `python3 mac.py install` in your updated checkout instead.
 
 ## 3. Verify the first scan
 
@@ -55,11 +59,11 @@ python3 mac.py status
 python3 cloud_setup.py usage
 ```
 
-The report requests this month's Actions totals and each repository's active artifacts and caches. Unavailable totals can mean the CLI lacks billing access. The private repository is expected to be unavailable before setup. Use the account billing page for your complete bill, including other repositories, shared storage and any delayed usage.
+The report checks the public repository anonymously and uses the dedicated token for the private repository. It displays available active artifacts and cache sizes. Unavailable data is unknown. This does not check historical consumption or request account billing permissions. Use the account billing page for your complete bill, including other repositories, shared storage and any delayed usage.
 
 ## 4. Schedule, spending and storage
 
-- Four weekday slots at **8:23 am, 11:23 am, 2:23 pm and 5:23 pm Pacific**. GitHub may delay or skip scheduled runs. The collector checks for a Pacific weekday between 8 am and 8 pm before it starts. [GitHub scheduling](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule).
+- Four weekday slots at **8:23 am, 11:23 am, 2:23 pm and 5:23 pm Pacific**. That is **11:23 am, 2:23 pm, 5:23 pm and 8:23 pm Eastern**. GitHub may delay or skip scheduled runs. The collector checks for a Pacific weekday between 8 am and 8 pm before it starts. [GitHub scheduling](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule).
 - Each standard Linux job has an eight-minute timeout. At 23 weekdays, four runs a day would use 736 job minutes if every one reached its timeout. Initial, manual and extra attempts can add usage. Other repositories can draw on the same included allowance.
 - Each scheduled scan requests at most four [Basic searches](https://docs.tavily.com/documentation/api-credits), up to 368 credits for those 92 scans. Employer boards use zero Tavily credits. **Sweep all** on the Mac adds three credits. One manual source adds one. The 8h and 24h filters are free. Tavily can miss posts that LinkedIn shows to signed-in members.
 - The cloud and Mac each check account usage against a 900-credit ceiling before searching and pause when they cannot verify it. Reservations are separate and can lag or expire between runs. Avoid simultaneous manual searches. Keep paid usage off at the provider. Free board scans can continue if Tavily pauses.
@@ -75,9 +79,11 @@ Listings expire from active views at 48 hours. An older artifact can contain an 
 
 ## 6. Troubleshooting and updates
 
-- **No scan or sync failed** — Check the private Actions run, `gh auth status`, the Mac's internet connection and `python3 mac.py status`. Allow one sync interval after the workflow finishes. GitHub CLI must remain signed in. No weekend sync runs.
+- **No scan or sync failed** — Check the private Actions run, your internet connection and `python3 mac.py status`. Allow one sync interval after the workflow finishes. Keep the gh binary installed. No weekend sync runs.
+- **Expired or missing sync token** — From your updated checkout, run `python3 cloud_setup.py renew`. Generate a new Actions read-only token as above with a unique name. After verification, delete the old sync token on GitHub. No new setup token is needed for renewal.
+- **Token page** — If an automatic page fails to open, use the URL printed by Terminal. If a token name is already taken, choose a unique name and recheck the owner, scope and permissions. If you see an OAuth authorization or an organization access request, cancel it.
 - **Interrupted setup** — Retry on the same Mac. The installer remembers the repository ID and checks the branch before it resumes. It refuses to adopt an unrelated repository with the same name or overwrite independent edits. Keep the local JobWatcher folder intact. Do not delete a repository to fix a name conflict.
-- **Update the private collector or rotate the key** — Pull the feature branch as above, then rerun `python3 cloud_setup.py`. For key rotation use `python3 mac.py key` first. A plain Git pull only updates your checkout. The private schedule is pinned to its installed commit. Reinstalling an unchanged version creates no new private commit.
+- **Update the private collector or rotate the key** — Update the feature branch as above, then rerun `python3 cloud_setup.py` with a fresh setup token. A valid saved sync token is reused. For key rotation use `python3 mac.py key` first. A plain Git pull only updates your checkout. The private schedule is pinned to its installed commit. Reinstalling an unchanged version creates no new private commit.
 - **Pause** — Open the private repository's **Actions → Private collection → … → Disable workflow**. This stops future cloud runs. Cancel any in progress separately. Use **Enable workflow** there to resume.
 - **Return to local scheduling** — Disable the private workflow first. In your updated checkout run `python3 mac.py local` and type **LOCAL**. To return to cloud mode later, rerun the setup script and re-enable the workflow.
-- **Disconnect** — Disable the workflow, delete the private repository's **TAVILY_API_KEY** under **Settings → Secrets and variables → Actions**, then revoke that key at Tavily. The Mac's forget and uninstall commands alone do not remove cloud resources.
+- **Disconnect** — Disable the workflow, delete the private repository's **TAVILY_API_KEY** under **Settings → Secrets and variables → Actions**, then revoke that key at Tavily. Delete the dedicated Job Watch tokens in GitHub and the item `local.jobwatcher.github.sync` in Keychain Access. The Mac's forget and uninstall commands alone do not remove cloud resources.

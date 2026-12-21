@@ -20,6 +20,10 @@ PRIVATE_FIELDS = ("inbox", "recruiter", "contactKind", "questions")
 
 
 def gh(binary, *args, data=None):
+    if callable(binary):  # Mac client supplies isolated credentials for this call.
+        return binary(*args, data=data)
+    if binary != "gh" or not os.environ.get("GH_TOKEN"):
+        raise ValueError("Missing runner credential")
     env = dict(os.environ, GH_HOST="github.com", GH_PROMPT_DISABLED="1", GH_NO_UPDATE_NOTIFIER="1")
     for key in ("GH_REPO", "GH_DEBUG", "DEBUG"):
         env.pop(key, None)

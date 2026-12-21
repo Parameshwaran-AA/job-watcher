@@ -56,7 +56,7 @@ function updateTools(data){
   $("cloudInfo").hidden=$("cloudRuns").hidden=!data.cloud;
   if(data.cloud){
     const s=data.sync||{};
-    $("cloudInfo").textContent=(s.error?"Sync failed · check GitHub sign-in":s.snapshot?"Private scan "+ago(s.snapshot):
+    $("cloudInfo").textContent=(s.error?"Sync failed · check Actions and the sync token":s.snapshot?"Private scan "+ago(s.snapshot):
       "Waiting for first private scan")+(s.search?" · Tavily "+s.search.toLowerCase():"");
     $("cloudInfo").title=s.checked?"Last successful check "+new Date(s.checked*1000).toLocaleString()+
       " · "+(s.bytes/1e6).toFixed(2)+" MB across "+s.artifacts+" active artifacts":"Checks every 15 minutes on weekdays while awake.";
