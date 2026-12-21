@@ -201,7 +201,7 @@ def plans_for(i, source="", topic=""):
     ]
 
 
-def lookup(directory, key, request=None, *, manual=False, source="", topic=""):
+def lookup(directory, key, request=None, *, manual=False, source="", topic="", interval=INTERVAL):
     path = directory / "leads.json"
     now = int(time.time())
     if not key or not in_window(now, manual=manual):
@@ -210,7 +210,7 @@ def lookup(directory, key, request=None, *, manual=False, source="", topic=""):
         raise ValueError("Choose a source and role from the dashboard.")
     old = read_json(path, {})
     scheduled = old.get("scheduled", old.get("generated", 0))
-    if not manual and now - scheduled < INTERVAL:
+    if not manual and now - scheduled < interval:
         return
     i = old.get("round", 0)
     plans = plans_for(i, source, topic) if manual else plans_for(i)

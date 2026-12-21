@@ -385,6 +385,8 @@ dialog .direct a{font-size:13px}
     <span id="budgetText">Checking credit limit…</span>
     <progress id="usedCredits" max="900" value="0" hidden></progress>
     <a href="https://app.tavily.com/" class="minorLink" target="_blank" rel="noreferrer">Usage ↗</a>
+    <span id="cloudInfo" hidden></span>
+    <a href="https://github.com/Parameshwaran-AA/job-watch-private/actions" id="cloudRuns" class="minorLink" target="_blank" rel="noreferrer" hidden>Private runs ↗</a>
   </div>
   <div class="switches" data-local hidden>
     <label class="switch"><input id="pauseSearch" type="checkbox" disabled> Pause automatic Tavily</label>
@@ -1632,7 +1634,7 @@ async function refresh(){
   const generated=startupPage?extra.generated:Math.max(base.generated||0,extra.generated||0);
   DATA={jobs,companies:[...new Set(jobs.map(j=>j.company))].sort(),generated};
   CLOSED=Object.fromEntries((base.closed||[]).map(c=>[c.id,c]));
-  $("status").textContent=generated?"Weekdays 8 am–8 pm Pacific · "+(localMode?"Local scan ":"Last update ")+
+  $("status").textContent=generated?"Weekdays 8 am–8 pm Pacific · "+(localMode?"Last scan ":"Last update ")+
     ago(generated)+(localMode?" · 3-hour checks":""):
     "No scan yet. Collection runs Monday–Friday, 8 am–8 pm Pacific.";
   $("stale").hidden=!generated || now-generated<14400;

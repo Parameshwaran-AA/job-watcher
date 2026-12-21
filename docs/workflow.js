@@ -51,14 +51,25 @@ async function updateSetting(name, value){
 }
 function updateTools(data){
   if(!prefBusy)settingState(data.settings);
+  $("pauseSearch").parentElement.hidden=!!data.cloud;
+  $("alertOpt").parentElement.hidden=!!data.cloud;
+  $("cloudInfo").hidden=$("cloudRuns").hidden=!data.cloud;
+  if(data.cloud){
+    const s=data.sync||{};
+    $("cloudInfo").textContent=(s.error?"Sync failed · check GitHub sign-in":s.snapshot?"Private scan "+ago(s.snapshot):
+      "Waiting for first private scan")+(s.search?" · Tavily "+s.search.toLowerCase():"");
+    $("cloudInfo").title=s.checked?"Last successful check "+new Date(s.checked*1000).toLocaleString()+
+      " · "+(s.bytes/1e6).toFixed(2)+" MB across "+s.artifacts+" active artifacts":"Checks every 15 minutes on weekdays while awake.";
+  }
   const b=data.budget||{};
-  const text=!data.key?"No Tavily key · boards still available":b.error||
+  const text=!data.key&&!data.cloud?"No Tavily key · boards still available":b.error||
     (b.used==null?"Tavily · 900-credit stop · usage checked before each sweep":
-    "Tavily · "+b.used+" / "+b.limit+" used or reserved · "+Math.max(0,b.limit-b.used)+" remaining");
-  $("budgetText").textContent=text+(data.settings?.pauseSearch&&data.key?" · Auto paused":"");
+    "Tavily · "+b.used+" / "+b.limit+" used or reserved"+(data.cloud?" at last check":" · "+Math.max(0,b.limit-b.used)+" remaining"));
+  $("budgetText").textContent=text+(!data.cloud&&data.settings?.pauseSearch&&data.key?" · Auto paused":"");
   $("budgetText").title=b.checked?"Account reported "+b.reported+" on "+new Date(b.checked*1000).toLocaleString()+
-    ". This Mac reserved "+b.reserved+" this month. Failed attempts also count.":"Normal board scans and filters cost zero.";
-  $("usedCredits").hidden=!data.key||!b.limit||b.used==null;
+    (data.cloud?". Cloud and manual checks are separate estimates. See Usage for your account total.":
+    ". This Mac reserved "+b.reserved+" this month. Failed attempts also count."):"Normal board scans and filters cost zero.";
+  $("usedCredits").hidden=(!data.key&&!data.cloud)||!b.limit||b.used==null;
   $("usedCredits").max=b.limit||900;
   $("usedCredits").value=b.used||0;
 }

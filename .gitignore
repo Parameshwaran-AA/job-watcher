@@ -15,3 +15,6 @@ search.tmp
 monitor.log
 docs/leads.json
 job-watch-tracker*.csv
+/snapshot.json
+/state/
+/ready

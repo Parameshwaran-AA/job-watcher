@@ -1,8 +1,10 @@
 # Job Watch for Mac and GitHub Pages
 
+[Optional private cloud collection while your Mac sleeps](CLOUD.md) includes the billing check and installation instructions. The local schedule below applies when cloud mode is off.
+
 The **Mac edition** puts fresh employer listings, public LinkedIn and Indeed leads, and startup jobs in three tabs. All three share an application and referral tracker. The collector runs while you study. Open a browser when you want to review jobs, prepare a form or reach out. No LinkedIn password, Gmail label or Telegram setup is needed for the Mac collector.
 
-The **GitHub Pages edition** keeps your existing scored watchlist and Telegram settings, adds the extra employer feeds, and offers manual platform searches. The Mac's private leads and remote feeds stay on your Mac. You can use either edition independently.
+The **GitHub Pages edition** keeps your existing scored watchlist and Telegram settings, adds the extra employer feeds, and offers manual platform searches. In local-only mode the Mac's private leads and remote feeds stay on your Mac. You can use either edition independently.
 
 **Already installed?** Use [Update an existing installation](#update-an-existing-installation). Then open [All jobs](http://127.0.0.1:8765/) and check for **Pause automatic Tavily**, **Mac alerts** and **AI assistance** near the top. Your existing key stays in place. No new key, account or AI subscription is needed to update.
 

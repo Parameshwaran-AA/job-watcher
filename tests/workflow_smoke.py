@@ -183,6 +183,24 @@ def run(folder):
             assert "following up" in page.input_value("#messageDraft")
             assert not errors,errors
             search.assert_not_called()
+            # A cloud installation exposes the sync and credit checks but never the key.
+            now = int(time.time())
+            d.save(folder/"cloud.json", dict(identity=42))
+            d.save(folder/"sync.json", dict(snapshot=now-600, checked=now, search="Checked",
+                artifacts=2, bytes=2500, budget=dict(month=mac.budget.month(now), limit=900,
+                checked=now-600, reported=36, used=40)))
+            page.goto(home)
+            page.wait_for_selector("#cloudRuns")
+            assert "Private scan" in page.inner_text("#cloudInfo")
+            assert "40 / 900" in page.inner_text("#budgetText")
+            assert not page.is_visible("#pauseSearch")
+            assert page.is_visible("#aiOpt")
+            assert page.evaluate("document.body.scrollWidth")<=360
+            d.save(folder/"sync.json", dict(error=True))
+            page.reload()
+            page.wait_for_selector("#cloudRuns")
+            assert "Sync failed" in page.inner_text("#cloudInfo")
+            assert not errors,errors
             form=ctx.new_page()
             form.route("**/*",lambda r:r.fulfill(status=200,content_type="text/html",body=FORM))
             def invoke(url,approved=True,content=packet):

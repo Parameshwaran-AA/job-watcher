@@ -1,5 +1,7 @@
 # job-watcher
 
+**[Collect while your Mac is closed](CLOUD.md)** with a separate private GitHub Actions repository. Check billing first. Installation is optional and the dashboard and tracker remain on your Mac.
+
 **[Update or install Job Watch for Mac](SETUP.md#update-an-existing-installation)**. The Mac dashboard runs at [127.0.0.1:8765](http://127.0.0.1:8765/). The installed program and your Git checkout are separate, so run the installer after pulling updates.
 
 - **All jobs** combines employer listings, startups and indexed leads in **Apply first**. **Boards only** uses zero Tavily credits.

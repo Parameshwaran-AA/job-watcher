@@ -76,8 +76,17 @@ def notify(scope, result):
 
 def snapshot():
     with LOCK:
-        return dict(weekday=in_window(time.time(), manual=True), key=KEY.is_file(),
-                    settings=prefs(), budget=budget.summary(DATA),
+        cloud = cloud_enabled()
+        sync = read_json(DATA/"sync.json", {}) if cloud else {}
+        local = budget.summary(DATA)
+        remote = sync.get("budget", {})
+        # Both ledgers include account usage. Adding them would double-count.
+        report = local
+        if (remote.get("month") == budget.month(time.time())
+                and remote.get("checked", 0) > local.get("checked", 0) and not local.get("error")):
+            report = remote
+        return dict(cloud=cloud, sync=sync, weekday=in_window(time.time(), manual=True), key=KEY.is_file(),
+                    settings=prefs(), budget=report,
                     **{scope: dict(state) for scope, state in STATES.items()})
 
 
@@ -125,6 +134,8 @@ def start_sweep(scope, *, manual=False, source="", topic=""):
             return 409, "A sweep is already running."
         if not in_window(now, manual=manual):
             return 403, "Sweeps run Monday through Friday, Pacific time."
+        if not manual and cloud_enabled():
+            return 204, ""
         if scope == "leads" and not KEY.is_file():
             return 409, "Set up your Tavily key with python3 mac.py key."
         if not manual:
@@ -247,9 +258,27 @@ class Dashboard(BaseHTTPRequestHandler):
         pass
 
 
+def cloud_enabled():
+    return (DATA/"cloud.json").is_file()
+
+
 def monitor():
     DATA.mkdir(mode=0o700, parents=True, exist_ok=True)
+    next_sync = 0
     while True:
+        cloud = cloud_enabled()
+        if cloud and time.time() >= next_sync and in_window(time.time(), manual=True):
+            next_sync = time.time()+900
+            try:
+                import cloud_setup
+                cloud_setup.sync()
+            except Exception:
+                print("Private sync unavailable. Check gh auth status and cloud runs.", flush=True)
+                try:
+                    status = read_json(DATA/"sync.json", {})
+                    save(DATA/"sync.json", dict(status, error=True))
+                except Exception:
+                    pass
         for scope, name in (("leads", "leads"), ("jobs", "discovery")):
             try:
                 path = DATA / (name + ".json")
@@ -257,7 +286,8 @@ def monitor():
                     if (not STATES[scope]["busy"] and path.exists()
                             and time.time() - path.stat().st_mtime >= 172800):
                         path.unlink(missing_ok=True)
-                start_sweep(scope)
+                if not cloud:
+                    start_sweep(scope)
             except Exception:
                 traceback.print_exc()
         time.sleep(60)
@@ -278,7 +308,7 @@ def install():
     APP.mkdir(mode=0o700, exist_ok=True, parents=True)
     PLIST.parent.mkdir(parents=True, exist_ok=True)
     stop()
-    for name in ("mac.py", "companies.txt", "config.toml", "data/boards.json", "data/startups.json", "docs/index.html",
+    for name in ("mac.py", "cloud_setup.py", "cloud_runner.py", "companies.txt", "config.toml", "data/boards.json", "data/startups.json", "docs/index.html",
                  "jobwatch/__init__.py", "jobwatch/geo.py", "jobwatch/match.py", "jobwatch/roles.py",
                  "jobwatch/assistant.py", "jobwatch/budget.py", "docs/workflow.js", "docs/workflow.css",
                  "jobwatch/discovery.py", "jobwatch/startups.py", "jobwatch/leads.py", "sponsors.json"):
@@ -304,6 +334,8 @@ def main():
     elif cmd == "install":
         install()
     elif cmd == "key":
+        if cloud_enabled():
+            print("This only changes manual searches. Update TAVILY_API_KEY separately in the private repository.")
         APP.mkdir(mode=0o700, exist_ok=True, parents=True)
         key = getpass.getpass("Paste your Tavily API key (hidden), then press Return: ").strip()
         if not key or any(c.isspace() for c in key):
@@ -315,6 +347,8 @@ def main():
         (DATA / "leads.json").unlink(missing_ok=True)
         print("Key saved. The installed monitor checks within the next collection window.")
     elif cmd in ("forget", "uninstall"):
+        if cloud_enabled():
+            print("This removes the Mac key only. Disable Private collection and delete TAVILY_API_KEY in your private repository.")
         if cmd == "uninstall":
             stop()
             PLIST.unlink(missing_ok=True)
@@ -323,12 +357,28 @@ def main():
         print("Key and indexed results removed.")
         if cmd == "uninstall":
             print("Agent stopped. Remaining app files:", APP)
+    elif cmd == "local":
+        if not cloud_enabled():
+            raise SystemExit("Already local.")
+        if input("Disable Private collection in GitHub Actions first. Type LOCAL to resume local scheduling: ") == "LOCAL":
+            (DATA/"cloud.json").unlink(missing_ok=True)
+            install()
     elif cmd == "status":
         print("Dashboard", URL, "· API key", "configured" if KEY.exists() else "off")
-        report = budget.summary(DATA)
+        state = snapshot()
+        report = state["budget"]
         print("Tavily used or reserved:", report.get("used", "unchecked"), "/", report["limit"], "·",
               report.get("error", report.get("month", "")))
-        print("Scheduled index searches:", "paused" if prefs()["pauseSearch"] else "enabled" if KEY.exists() else "no key")
+        if state["cloud"]:
+            sync = state["sync"]
+            print("Cloud sync:", "unavailable · check gh auth status and Actions" if sync.get("error") else
+                  time.ctime(sync["checked"]) if sync.get("checked") else "waiting for first check")
+            print("Last private scan:", time.ctime(sync["snapshot"]) if sync.get("snapshot") else "no snapshot yet")
+            if sync.get("search"):
+                print("Cloud Tavily:", sync["search"])
+            if "bytes" in sync:
+                print("Private artifacts:", sync["artifacts"], "· %.2f MB" % (sync["bytes"]/1e6))
+        print("Scheduled index searches:", "GitHub Actions" if cloud_enabled() else "paused" if prefs()["pauseSearch"] else "enabled" if KEY.exists() else "no key")
         print("In weekday collection window:", in_window(time.time()))
         for name in ("discovery", "leads"):
             d = read_json(DATA / (name + ".json"), {})
@@ -336,9 +386,10 @@ def main():
         if LOG.exists():
             print(LOG.read_text()[-1500:])
     else:
-        raise SystemExit("Usage: python3 mac.py install | key | status | forget | uninstall")
+        raise SystemExit("Usage: python3 mac.py install | key | status | local | forget | uninstall")
 
 
 if __name__ == "__main__":
+    sys.modules["mac"] = sys.modules[__name__]
     os.umask(0o077)
     main()

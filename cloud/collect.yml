@@ -1,0 +1,38 @@
+name: Private collection
+on:
+  schedule:
+    - cron: '23 8,11,14,17 * * 1-5'
+      timezone: America/Los_Angeles
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: private-scan
+  cancel-in-progress: false
+jobs:
+  collect:
+    if: github.ref == 'refs/heads/main' && github.run_attempt == '1' && vars.JOBWATCH_COMMIT == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check storage and restore recent results
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 cloud_runner.py restore
+      - name: Search public sources
+        if: hashFiles('ready') != ''
+        env:
+          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
+        run: python3 cloud_runner.py collect
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: hashFiles('ready') != ''
+        with:
+          name: jobwatch-snapshot
+          path: snapshot.json
+          compression-level: 9
+          retention-days: 2
+          if-no-files-found: error
