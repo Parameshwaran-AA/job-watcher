@@ -128,6 +128,9 @@ def restore(folder, bundle, runner=False):
         keys = ("jobs",) if name == FILES[0] else ("leads", "review")
         for k in keys:
             data[k] = [row for row in data[k] if fresh(row, now)]
+        if name == FILES[0] and "workdayReview" in data:
+            backup = data["workdayReview"]
+            backup["links"] = [r for r in backup.get("links", []) if fresh(r, now)]
         prior = discovery.read_json(path, {})
         if data["generated"] > prior.get("generated", 0):
             if prior and not runner:
@@ -177,6 +180,8 @@ def main(mode):
         return
     if mode != "collect" or not Path("ready").exists() or not discovery.in_window(time.time()):
         raise ValueError()
+    # Leave headroom for startup, restore, the last response and snapshot upload.
+    deadline = time.monotonic() + 350
     key = os.environ.pop("TAVILY_API_KEY", "")
     outcome = "No key"
     if key:
@@ -190,7 +195,7 @@ def main(mode):
         except Exception:
             outcome = "Search error"
     print("Tavily ·", outcome)
-    scan = discovery.collect(local=True, directory=folder)
+    scan = discovery.collect(local=True, directory=folder, deadline=deadline)
     if not scan or not any("error" not in status for status in scan["stats"].values()):
         raise RuntimeError("No employer boards reached")
     scan["cloudSearch"] = outcome

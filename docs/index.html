@@ -231,6 +231,14 @@ button:disabled{cursor:default!important;opacity:.58}
 #sweepCost,.smalltext,#leadsProgress{color:var(--muted);font-size:13px}
 #leadsProgress:empty,#sweepStatus:empty{display:none}
 #sweepStatus,#leadsProgress{margin:8px 0 0}
+#historyInfo,#employerHub{margin-top:12px;border-top:1px solid var(--rule);padding-top:9px}
+#historyInfo p,#employerHub p{line-height:1.55}
+#employerHub summary,#ycDirectory summary{cursor:pointer}
+.directory{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:7px 15px;margin:10px 0}
+.directory a{overflow-wrap:anywhere}
+#directoryStatus{font-size:13px;color:var(--muted)}
+#list .historyLine{margin:5px 0;font-size:12px;color:var(--muted);line-height:1.5}
+#list .historyLine b{color:var(--ink);font-weight:500}
 #startupHub{border-top:1px solid var(--rule);margin-top:12px;padding-top:10px}
 #startupHub .direct{gap:8px 15px}
 #startupHub details{margin-top:8px}
@@ -358,6 +366,7 @@ dialog .direct a{font-size:13px}
   <a href="?view=jobs" id="jobsTab">All jobs</a>
   <a href="?view=leads" id="leadsTab">LinkedIn &amp; Indeed</a>
   <a href="?view=startups" id="startupsTab">Startups</a>
+  <a href="?view=h1b" id="historyTab">H-1B history</a>
   <div id="tracking"><button id="dueBtn" class="due" hidden></button><button id="appliedBtn">Tracker</button></div>
 </nav>
 <section class="leads">
@@ -403,6 +412,14 @@ dialog .direct a{font-size:13px}
 <p role="status" class="smalltext" id="toolsFeedback"></p>
   <p id="sweepStatus" role="status" hidden></p>
   <p id="leadsProgress" role="status" hidden></p>
+  <div id="historyInfo" hidden>
+    <strong>Employers with past H-1B approvals</strong>
+    <p>These are employer name matches. Past approvals include continuing employment. Check each listing for current sponsorship and OPT eligibility. Visa warnings are hidden by default. A listing without a warning can still have restrictions.</p>
+    <div class="direct"><span id="historyCount"></span>
+      <a href="https://github.com/goodtoapply/us-h1b-sponsors-2026/tree/1bb45daebb09e2d21d7558f5f878a0bf19bd978b" target="_blank" rel="noreferrer">Approval data ↗</a>
+      <a href="https://www.uscis.gov/h-1b-data-hub" target="_blank" rel="noreferrer">USCIS employer hub ↗</a>
+    </div>
+  </div>
   <div id="startupHub" hidden>
     <div id="startupCounts"></div>
     <div class="direct">
@@ -412,6 +429,11 @@ dialog .direct a{font-size:13px}
       <a href="https://wellfound.com/jobs" target="_blank" rel="noreferrer">Wellfound ↗</a>
       <a href="https://news.ycombinator.com/submitted?id=whoishiring" target="_blank" rel="noreferrer">Who is hiring? ↗</a>
     </div>
+    <details id="ycDirectory" hidden>
+      <summary>More YC companies marked as hiring</summary>
+      <p>These YC profiles come from the public YC-OSS directory. Check each profile for openings and posting dates.</p>
+      <div id="ycPages" class="directory"></div>
+    </details>
     <details><summary>More startup boards and referral networks</summary>
       <p>Open these directories yourself. Only tracked employer feeds and Hacker News job ads refresh automatically here.</p>
       <div id="directoryLinks">
@@ -431,6 +453,22 @@ dialog .direct a{font-size:13px}
     <a href="https://hiringcafe.com/" target="_blank" rel="noreferrer">HiringCafe ↗</a>
     <a href="https://github.com/codemind-hq/software-jobs-us/blob/main/jobs/mid-level.md" target="_blank" rel="noreferrer">CodeMind mid-level ↗</a>
     <a id="openRoles" href="https://openroles.today/?country=US&amp;since=24h" target="_blank" rel="noreferrer">OpenRoles US · 24h ↗</a>
+  </div>
+  <div id="employerHub" hidden>
+    <div id="directoryStatus"></div>
+    <details id="weekDirectory" hidden><summary>Employers selected for this week</summary>
+      <p>Public board candidates from OpenRoles and YC-OSS. The links open the employer boards. Some have no recent matches.</p>
+      <div id="weekPages" class="directory"></div>
+    </details>
+    <details id="workdayReview" hidden>
+      <summary id="reviewCaption"></summary>
+      <p>Open Jobs Data first saw these links within 48 hours. The openings could be older. Verify the date, location and eligibility. These links are excluded from job counts.</p>
+      <div id="reviewLinks"></div>
+    </details>
+    <details id="workdayDirectory" hidden><summary>Workday career pages</summary>
+      <p>Browse the full sites here. Job Watch samples software and related roles. Select Last 48h to include listings with a date only.</p>
+      <div id="workdayPages" class="directory"></div>
+    </details>
   </div>
   <details id="linkBox"><summary>Track a job from another site</summary>
       <form class="direct" id="externalForm">
@@ -577,7 +615,7 @@ dialog .direct a{font-size:13px}
   </label>
   <label class="ctl chk" for="h1bOnly">
     <input type="checkbox" id="h1bOnly">
-    <span>H-1B history</span>
+    <span title="Employer name matched to historical approvals. Verify this role separately.">H-1B history</span>
   </label>
   <label class="ctl chk" for="over">
     <input type="checkbox" id="over">
@@ -585,7 +623,8 @@ dialog .direct a{font-size:13px}
   </label>
   <label class="ctl chk"><input type="checkbox" id="focus"><span>Core software, AI &amp; data</span></label>
   <label class="ctl chk"><input type="checkbox" id="avoid"><span>Hide visa warnings</span></label>
-  <label class="ctl chk" hidden title="Limit employer listings to the 222 added career boards and available Jobright links"><input type="checkbox" id="expandedOnly"><span>Added sources only</span></label>
+  <label class="ctl chk" hidden title="Show expanded boards, Workday, weekly employers and Jobright"><input type="checkbox" id="expandedOnly"><span>Added sources only</span></label>
+  <label class="ctl chk" hidden title="Show openings from the rotating employer list"><input type="checkbox" id="weeklyOnly"><span>This week’s employers</span></label>
   <label class="ctl chk"><input type="checkbox" id="skipTracked"><span>Hide tracked companies</span></label>
   <button class="reset" id="reset">Clear</button>
 </div>
@@ -755,7 +794,7 @@ const $ = id => document.getElementById(id);
 let DATA = {jobs: [], companies: [], generated: 0};
 let SELECTED = new Set();   // empty = all companies
 
-// One local tracker for all three tabs. No contacts or notes go to the server.
+// One local tracker across tabs. No contacts or notes go to the server.
 const STAGES={saved:"Saved",referral:"Referral requested",applied:"Applied",replied:"Recruiter replied",
   screen:"Phone screen",onsite:"Interview",offer:"Offer",rejected:"Rejected",closed:"Closed / withdrawn"};
 const STORE="jobwatch.applied.v1", CHART_FIELDS=["replied","screen","onsite","offer"];
@@ -1110,7 +1149,7 @@ function state(){
     us: $("usOnly").checked,
     type: $("jobtype").value,
     live: +$("live").value,
-    h1b: $("h1bOnly").checked,
+    h1b: historyPage || $("h1bOnly").checked,
     cap: $("capOnly").checked
   };
 }
@@ -1138,6 +1177,7 @@ function render(){
     if(!isFresh(j,now)||!validUrl(j.url)||isTracked(j))return false;
     if(excluded.has(companyKey(j.company)))return false;
     if(startupPage && (!j.startup || ($("ycOnly").checked&&!j.yc)))return false;
+    if($("weeklyOnly").checked && !j.weekly)return false;
     if(!includesWords(j,$("keyword").value))return false;
     if($("source").value && j.source!==$("source").value)return false;
     if($("avoid").checked && j.visaWarning)return false;
@@ -1148,7 +1188,7 @@ function render(){
     if(s.type==="job" && isIntern(j))return false;
     if(s.type==="intern" && !isIntern(j))return false;
     if(s.live && (j.postedDay||now-(j.posted||j.found)>=s.live*3600))return false;
-    if(s.h1b && !(j.h1b>0) || s.cap && !j.capExempt)return false;
+    if((s.h1b && !hasHistory(j)) || (s.cap && !j.capExempt))return false;
     if(s.fam!=="all" && j.family!==s.fam)return false;
     if(s.since && now-j.found>s.since*3600)return false;
     return !SELECTED.size || SELECTED.has(j.company);
@@ -1164,21 +1204,27 @@ function render(){
   const n=new Set(rows.map(j=>companyKey(j.company))).size;
   const visible=spread(rows,$("spread").value);
   renderPicks(rows,now,excluded);
-  $("headline").textContent=rows.length+(startupPage?" startup":" matching")+(rows.length===1?" role":" roles")+
-    " across "+n+(n===1?" employer":" employers");
+  $("headline").textContent=rows.length+(startupPage?" startup":historyPage?"":" matching")+(rows.length===1?" role":" roles")+
+    " across "+n+(n===1?" employer":" employers")+(historyPage?" with H-1B history":"");
   $("count").textContent="Showing "+visible.length+" of "+rows.length+" roles · "+n+" distinct employers"
     +(homePage&&added.size?" · "+added.size+" only from added sources":"")
     +($("spread").value==="one"&&rows.length>n?" · Choose All to see every listing":"");
   $("list").replaceChildren();
   if(!visible.length){
     const msg=document.createElement("p");msg.className="empty";
-    msg.textContent=$("source").value==="jobright"&&s.live?
+    msg.textContent=$("source").value==="workday"&&s.live?
+      "Workday shows dates without posting times. Choose Last 48h to include those jobs.":
+      $("source").value==="jobright"&&s.live?
       "Jobright lists dates without times. Choose Last 48h to include them.":
+      historyPage?"No matching history in the current results. Try Last 48h, check Source checks or review the original listings on All jobs.":
       "No matching listings. Clear filters, restore hidden employers or check Source checks above.";
     $("list").append(msg);
   }
   for(const j of visible)$("list").append(jobCard(j,now));
-  if(homePage&&localMode)renderLeadSummary(now,excluded);
+  if(homePage&&localMode){
+    $("miniLeads").hidden=s.h1b||$("weeklyOnly").checked||$("expandedOnly").checked||!!$("source").value;
+    renderLeadSummary(now,excluded);
+  }
 }
 
 function jobCard(j,now){
@@ -1190,7 +1236,8 @@ function jobCard(j,now){
   }
   via.append((srcNames[j.source]||j.source)+" · "+(j.postedDay?"Listed "+j.postedDay+" · time unknown":
     (j.story?"HN post ":j.posted?"Posted ":"First seen ")+ago(j.posted||j.found)));
-  if(j.expanded&&!j.postedDay)via.append(" · Added board");
+  if(j.weekly)via.append(" · This week’s employer");
+  else if(j.expanded&&!j.postedDay)via.append(" · Added board");
   if(j.startup){
     via.append(" · ");
     if(j.ycUrl)via.append(anchor("YC company ↗",j.ycUrl));
@@ -1202,12 +1249,20 @@ function jobCard(j,now){
   const meta=document.createElement("p");meta.className="sub";
   const co=document.createElement("button");co.className="co";co.textContent=j.company;co.dataset.co=j.company;
   meta.append(co," · "+[j.location||"Location unclear",j.workplace,expText(j)].filter(Boolean).join(" · "));
-  if(j.h1b!=null)meta.append(" · H-1B history "+Number(j.h1b).toLocaleString());
+  if(!j.h1bName&&j.h1b>0)meta.append(" · H-1B history "+Number(j.h1b).toLocaleString());
   if(j.capExempt)meta.append(" · Check cap exemption");
   const mute=button("Hide company for 7 days",()=>setHidden(j.company,true));
   mute.className="mute";mute.setAttribute("aria-label","Hide "+j.company+" for 7 days");
   meta.append(" · ",mute);
   left.append(via,title,meta);
+  if(hasHistory(j) && j.h1bName){
+    const line=document.createElement("p"), label=document.createElement("b");
+    line.className="historyLine";label.textContent="H-1B history · "+j.h1bName;
+    line.append(label," · "+Number(j.h1b).toLocaleString()+" approved petition"+(j.h1b===1?"":"s")+
+        " in FY2024–26 · Latest FY"+j.h1bYear+" · "+
+        (j.visaWarning?"Check restrictions":j.sponsorship==="mentioned"?"Listing mentions sponsorship":"Sponsorship unconfirmed"));
+    left.append(line);
+  }
   const info=document.createElement("p");info.className="metaLine";
   const signals=fits(j).signals;
   if(signals.length){
@@ -1289,15 +1344,15 @@ $("list").addEventListener("click", e => {
   syncMenu(); updateBtnLabel(); render();
 });
 
-["keyword","ycOnly","avoid","focus","source","spread","family","since","sort","score","over","usOnly","jobtype","live","h1bOnly","capOnly","expandedOnly","skipTracked"].forEach(id =>
+["keyword","ycOnly","avoid","focus","source","spread","family","since","sort","score","over","usOnly","jobtype","live","h1bOnly","capOnly","expandedOnly","weeklyOnly","skipTracked"].forEach(id =>
   $(id).addEventListener("input", render));
 
 $("reset").addEventListener("click", () => {
   SELECTED.clear();
-  $("expandedOnly").checked=$("skipTracked").checked=false;
+  $("weeklyOnly").checked=$("expandedOnly").checked=$("skipTracked").checked=false;
   $("keyword").value="";$("ycOnly").checked=false;
   $("family").value = "all"; $("since").value = "0";
-  $("avoid").checked=false; $("focus").checked=false; $("source").value=""; $("spread").value="one"; $("sort").value = startupPage?"priority":"live"; $("score").value = 45; $("over").checked = false;
+  $("avoid").checked=historyPage; $("focus").checked=false; $("source").value=""; $("spread").value="one"; $("sort").value = startupPage?"priority":"live"; $("score").value = 45; $("over").checked = false;
   $("usOnly").checked = true;
   $("jobtype").value = "job"; $("live").value = "0"; $("h1bOnly").checked = false; $("capOnly").checked = false;
   syncMenu(); updateBtnLabel(); render();
@@ -1434,7 +1489,7 @@ $("sponsorBtn").addEventListener("click", () => openWf("refresh-sponsors.yml"));
 $("addCoBtn").addEventListener("click", () => openWf("add-company.yml"));
 
 const localMode = ["127.0.0.1","localhost"].includes(location.hostname);
-const srcNames = {hackernews:"YC via Hacker News",greenhouse:"Greenhouse",lever:"Lever",ashby:"Ashby",smartrecruiters:"SmartRecruiters",
+const srcNames = {workday:"Workday",hackernews:"YC via Hacker News",greenhouse:"Greenhouse",lever:"Lever",ashby:"Ashby",smartrecruiters:"SmartRecruiters",
   jobicy:"Jobicy",himalayas:"Himalayas",recruitee:"Recruitee",workable:"Workable",jobright:"Jobright · new grad"};
 function searches(){
   const role = $("topic").value;
@@ -1523,6 +1578,59 @@ function spread(rows,mode){
   }
   return mode==="one" ? rounds[0]||[] : rounds.flat();
 }
+function hasHistory(j){
+  return j.h1b>0 && (!!j.h1bName || !localMode);
+}
+function directories(extra){
+  const {weekly={},stats={},workdaySites={}}=extra;
+  const boards=weekly.boards||[], sites=Object.entries(workdaySites);
+  const pages=weekly.pages||[];
+  const ready=code=>!!stats[code]?.success && !stats[code].error;
+  const selected=startupPage?boards.filter(b=>b[3]):boards;
+  const read=selected.filter(([k,t])=>ready(k+":"+t)).length;
+  const ok=sites.filter(([t])=>ready("workday:"+t)).length;
+  const sections=[];
+  if(sites.length && !startupPage)sections.push("Workday · "+ok+"/"+sites.length+" sites read");
+  if(selected.length)sections.push("Week of "+weekly.week+" · "+read+"/"+selected.length+" rotating boards read");
+  if(weekly.stale)sections.push("Directory refresh failed. Will retry next weekday.");
+  $("directoryStatus").textContent=sections.join("  ·  ");
+  $("employerHub").hidden=!sections.length;
+  $("historyCount").textContent=extra.historySize?extra.historySize.toLocaleString()+" employer names in the FY2024–26 index":
+    localMode?"Run a board sweep to load the updated history.":"History depends on the current board data.";
+  $("weeklyOnly").parentElement.hidden=!selected.length;
+  if(!selected.length)$("weeklyOnly").checked=false;
+  const now=Date.now()/1000;
+  const review=(extra.workdayReview?.links||[]).filter(j=>now>=j.found&&now-j.found<172800&&
+    /^https:\/\/[a-z0-9-]+\.wd[0-9]+\.myworkdayjobs\.com\/[a-zA-Z0-9_-]+\/job\//.test(j.url)&&!isTracked(j));
+  $("workdayReview").hidden=!homePage||!review.length;
+  $("reviewCaption").textContent="Workday links to verify · "+review.length+" without confirmed dates";
+  $("reviewLinks").replaceChildren();
+  for(const j of review){
+    const p=document.createElement("p");
+    p.append(anchor(j.company+" · "+j.title+" ↗",j.url)," · "+(j.location||"Location unclear")," · ",
+      button("Track",()=>editRecord({...j,id:"url:"+j.url,source:"Workday · date unverified"})));
+    $("reviewLinks").append(p);
+  }
+  $("workdayDirectory").hidden=!sites.length||startupPage;
+  $("workdayPages").replaceChildren();
+  for(const [token,[name,url]] of sites){
+    if(!/^https:\/\/[a-z0-9-]+\.wd[0-9]+\.myworkdayjobs\.com\/[a-zA-Z0-9_-]+$/.test(url))continue;
+    const st=stats["workday:"+token];
+    $("workdayPages").append(anchor(name+(st?.error?" · scan failed":st?.detailErrors?" · partial":"")+" ↗",url));
+  }
+  $("weekDirectory").hidden=!boards.length||startupPage;
+  $("weekPages").replaceChildren();
+  const hosts={ashby:"jobs.ashbyhq.com",greenhouse:"job-boards.greenhouse.io",lever:"jobs.lever.co"};
+  for(const [kind,token,name] of boards){
+    if(!Object.hasOwn(hosts,kind)||!/^[a-zA-Z0-9_-]+$/.test(token))continue;
+    $("weekPages").append(anchor(name+(ready(kind+":"+token)?"":" · scan failed")+" ↗","https://"+hosts[kind]+"/"+token));
+  }
+  $("ycDirectory").hidden=!pages.length;
+  $("ycPages").replaceChildren();
+  for(const [name,slug] of pages){
+    if(/^[a-z0-9-]+$/.test(slug))$("ycPages").append(anchor(name+" ↗","https://www.ycombinator.com/companies/"+slug));
+  }
+}
 function showSources(extra){
   const lines=[], summary={}, errors=[];
   for(const [k,v] of Object.entries(extra.stats||{})){
@@ -1536,6 +1644,10 @@ function showSources(extra){
   }
   if(!lines.length)lines.push("Waiting for the first discovery run.");
   else lines.unshift("Discovery feeds before filters · last attempt "+ago(extra.generated));
+  if(extra.partial)errors.push("Private collection reached its time limit. Some feeds or details were skipped.");
+  if(extra.workdayReview?.error)errors.push("Workday backup links unavailable");
+  if(extra.weekly?.errors?.length)errors.push("Weekly directory · "+extra.weekly.errors.join(", "));
+  if(summary.workday)lines.push("Workday dates are approximate. Choose Last 48h to see them.");
   if(summary.jobright)lines.push("Jobright lists dates only. Choose Last 48h for these new-grad jobs.");
   if(errors.length)$("status").textContent+=" · "+errors.length+" source issues";
   $("health").textContent=lines.concat(errors).join("\n");
@@ -1543,7 +1655,8 @@ function showSources(extra){
 
 const leadPage=new URLSearchParams(location.search).get("view")==="leads";
 const startupPage=new URLSearchParams(location.search).get("view")==="startups";
-const homePage=!startupPage&&!leadPage;
+const historyPage=new URLSearchParams(location.search).get("view")==="h1b";
+const homePage=!startupPage&&!leadPage&&!historyPage;
 const scope=leadPage?"leads":"jobs";
 const savedKey="jobwatch.pasted.v1";
 let indexData={}, pollTimer, sending=false, lastFinished=null;
@@ -1699,10 +1812,15 @@ async function refresh(){
   const onboard=new Map((extra.jobs||[]).map(j=>[j.id,j]));
   const existing=(base.jobs||[]).map(j=>{
     const code=j.id.split(":").slice(0,2).join(":");
-    if(!startups.has(code))return j;
-    return {...onboard.get(j.id),...j,startup:true,yc:yc.has(code)};
+    const detail=onboard.get(j.id);
+    const merged={...detail,...j};
+    if(detail?.h1bName)Object.assign(merged,{h1b:detail.h1b,h1bName:detail.h1bName,h1bYear:detail.h1bYear});
+    if(detail?.visaWarning)merged.visaWarning=true;
+    if(startups.has(code))Object.assign(merged,{startup:true,yc:yc.has(code)});
+    return merged;
   });
-  const jobs=combine(existing,extra.jobs||[],now).filter(j=>!startupPage||j.startup);
+  const jobs=combine(existing,extra.jobs||[],now).filter(j=>(!startupPage||j.startup)&&(!historyPage||hasHistory(j)));
+  directories(extra);
   const generated=startupPage?extra.generated:Math.max(base.generated||0,extra.generated||0);
   DATA={jobs,companies:[...new Set(jobs.map(j=>j.company))].sort(),generated};
   CLOSED=Object.fromEntries((base.closed||[]).map(c=>[c.id,c]));
@@ -1711,13 +1829,15 @@ async function refresh(){
     "No scan yet. Collection runs Monday–Friday, 8 am–8 pm Pacific.";
   $("stale").hidden=!generated || now-generated<14400;
   $("stale").textContent="Last scan over 4h ago";
-  for(const [id,available] of [["h1bOnly",jobs.some(j=>j.h1b!=null)],["capOnly",jobs.some(j=>j.capExempt)],["avoid",jobs.some(j=>j.visaWarning)||homePage]]){
+  for(const [id,available] of [["h1bOnly",!historyPage&&(localMode||jobs.some(hasHistory))],["capOnly",jobs.some(j=>j.capExempt)],["avoid",jobs.some(j=>j.visaWarning)||homePage||historyPage]]){
     $(id).closest("label").hidden=!available;
     if(!available)$(id).checked=false;
   }
   const current=$("source").value;
   $("source").replaceChildren(new Option("All sources",""));
-  for(const key of [...new Set(jobs.map(j=>j.source))].sort()){
+  const sources=new Set(jobs.map(j=>j.source));
+  if(localMode&&!startupPage)sources.add("workday");
+  for(const key of [...sources].sort()){
     $("source").add(new Option(srcNames[key]||key,key));
   }
   $("source").value=current;
@@ -1732,8 +1852,14 @@ async function refresh(){
   }else showSources(extra);
   buildMenu();syncMenu();updateBtnLabel();render();
 }
-$(leadPage?"leadsTab":startupPage?"startupsTab":"jobsTab").setAttribute("aria-current","page");
+$(leadPage?"leadsTab":startupPage?"startupsTab":historyPage?"historyTab":"jobsTab").setAttribute("aria-current","page");
 $("startupHub").hidden=!startupPage;
+$("historyInfo").hidden=!historyPage;
+if(historyPage){
+  document.title="H-1B history · Job Watch";
+  $("listingHeading").textContent="Jobs at past sponsors";
+  $("avoid").checked=true;
+}
 $("careerSites").hidden=!homePage;
 $("linkBox").hidden=leadPage;
 $("expandedOnly").parentElement.hidden=!homePage;

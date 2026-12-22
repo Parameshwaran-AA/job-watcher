@@ -246,7 +246,9 @@ class WorkflowTests(unittest.TestCase):
                 mac.install()
             self.assertEqual(key.read_text(), "test")
             for name in ["docs/workflow.css", "docs/workflow.js", "jobwatch/assistant.py", "jobwatch/budget.py",
-                         "jobwatch/jobright.py", "data/expanded.json", "data/open-jobs-data-LICENSE.txt"]:
+                         "jobwatch/jobright.py", "data/expanded.json", "data/open-jobs-data-LICENSE.txt",
+                         "jobwatch/workday.py", "jobwatch/employers.py", "data/workday.json", "data/history.json",
+                         "data/openroles-LICENSE.txt", "data/SOURCES.md"]:
                 self.assertEqual((app/name).read_bytes(), (mac.ROOT/name).read_bytes())
 
 

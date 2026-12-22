@@ -2,15 +2,18 @@
 
 [Optional private cloud collection while your Mac sleeps](CLOUD.md) includes the billing check and installation instructions. The local schedule below applies when cloud mode is off.
 
-The **Mac edition** puts fresh employer listings, public LinkedIn and Indeed leads, and startup jobs in three tabs. All three share an application and referral tracker. The collector runs while you study. Open a browser when you want to review jobs, prepare a form or reach out. No LinkedIn password, Gmail label or Telegram setup is needed for the Mac collector.
+The **Mac edition** puts fresh employer listings, public LinkedIn and Indeed leads, startup jobs and past H-1B sponsors in four tabs. They share an application and referral tracker. The collector runs while you study. Open a browser when you want to review jobs, prepare a form or reach out. No LinkedIn password, Gmail label or Telegram setup is needed for the Mac collector.
 
 The **GitHub Pages edition** keeps your existing scored watchlist and Telegram settings, adds the extra employer feeds, and offers manual platform searches. In local-only mode the Mac's private leads and remote feeds stay on your Mac. You can use either edition independently.
 
-**Already installed?** Use [Update an existing installation](#update-an-existing-installation). Then open [All jobs](http://127.0.0.1:8765/) and check for **Pause automatic Tavily**, **Mac alerts** and **AI assistance** near the top. Your existing key stays in place. No new key, account or AI subscription is needed to update.
+**Already installed?** Use [Update an existing installation](#update-an-existing-installation). Then open [All jobs](http://127.0.0.1:8765/) and check for **H-1B history** beside **Startups**. Choose **Boards only** to fill the new sections on a weekday. Your existing key stays in place. The local update needs no extra key. An existing private collector needs its temporary setup token.
 
 | What you want | Where to go |
 | --- | --- |
 | Search without spending credits | **Boards only** or **Startups → Sweep now**. Select **Pause automatic Tavily** to keep future scheduled searches off. |
+| Find enterprise openings | **All jobs → All sources → Workday** with **Last 48h**. |
+| Find less familiar companies | **This week’s employers** and **One per company**. |
+| Find past sponsors | [H-1B history](http://127.0.0.1:8765/?view=h1b) or the history checkbox on **All jobs** and **Startups**. |
 | Review hiring posts first | [LinkedIn & Indeed](http://127.0.0.1:8765/?view=leads) → **LinkedIn posts**. Try **Include 24h** if the list is short. |
 | Get a quick shortlist | **All jobs → Apply first** combines sources, with one opening per known employer. |
 | Draft answers or fill fields | **Prepare** on an opening. See [Application help](#application-help) for setup. AI is optional. |
@@ -34,30 +37,21 @@ python3 mac.py install
 
 ### Update an existing installation
 
-Already using private cloud collection? Follow [Update an existing private collector](CLOUD.md#update-an-existing-private-collector) to update both the schedule's code and the dashboard. The Mac installer alone updates only this computer.
-
-For the first switch, export your existing application CSV as a backup, then use Terminal in the Git clone. The explicit fetch also works if the clone originally tracked only an older branch. The installed copy in Application Support is a separate folder. If you cloned elsewhere, replace the first path with your clone's location.
+One update includes Jobright, the earlier board expansion and the new employer collections. If you want a tracker backup first, export the CSV in **Tracker**. Use the same Mac and browser. Replace the path below only if you cloned to another folder.
 
 ```bash
 cd "$HOME/Downloads/job-watcher-git" &&
-git fetch origin refs/heads/feature/startup-job-search:refs/remotes/origin/feature/startup-job-search &&
+git -c credential.helper= fetch https://github.com/Parameshwaran-AA/job-watcher.git refs/heads/feature/startup-job-search:refs/remotes/origin/feature/startup-job-search &&
 if git show-ref --verify --quiet refs/heads/feature/startup-job-search; then
   git switch feature/startup-job-search
 else
   git switch --no-track -c feature/startup-job-search origin/feature/startup-job-search
 fi &&
-git pull --ff-only origin feature/startup-job-search &&
-python3 mac.py install
+git merge --ff-only origin/feature/startup-job-search &&
+python3 mac.py update
 ```
 
-For later updates on this branch, run the following commands.
-
-```bash
-cd "$HOME/Downloads/job-watcher-git" &&
-git switch feature/startup-job-search &&
-git pull --ff-only origin feature/startup-job-search &&
-python3 mac.py install
-```
+The update command detects this Mac's existing configuration. In local mode it installs the dashboard and collector. In private cloud mode it starts the [private collector update](CLOUD.md#update-an-existing-private-collector), which updates both. Use a fresh setup token limited to the personal **job-watch-private** repository. Keep organization permissions empty. Verify spending controls before entering **FREE**. Never paste keys into a command or chat. Delete the setup token after a successful update. If you cancel the cloud setup, the new version has not been activated.
 
 Use the Git folder in Downloads every time. Opening the GitHub website or reloading an old local dashboard cannot install the code. If you see a missing `mac.py`, confirm `pwd` and `git branch --show-current`. A folder extracted from a ZIP has no Git history. In that case use the first Git installation above once, in a new folder. Never delete your installed data to fix a missing file.
 
@@ -70,7 +64,7 @@ Open the [Mac dashboard](http://127.0.0.1:8765/). On **All jobs**, choose the ro
 | Page or selection | What happens | Estimated Tavily credits |
 | --- | --- | --- |
 | All jobs → Sweep all | Starts the shared board scan and one public search each for LinkedIn posts, LinkedIn jobs and Indeed. A configured key is required. | 3 |
-| All jobs → Boards only, or Startups → Sweep now | Checks direct employer boards, two public Jobright lists, Hacker News job ads and eligible remote feeds. Jobright, Jobicy and Himalayas reuse recent results for an hour. | 0 |
+| All jobs → Boards only, or Sweep now on Startups or H-1B history | Checks employer boards, two public Jobright lists, Hacker News job ads and remote feeds. Workday, Jobright, Jobicy and Himalayas reuse recent results for an hour. | 0 |
 | LinkedIn & Indeed → LinkedIn posts | Searches for public hiring posts for the selected role. This is the default. | 1 |
 | LinkedIn jobs or Indeed | Searches for job postings from one source. | 1 |
 | All three sources | Runs one search for each source for the same role. | 3 |
@@ -118,8 +112,8 @@ The number at the top counts employer listings. The link preview underneath has 
 
 ### Find more employers
 
-1. On a Pacific weekday open **All jobs → Boards only**. Allow several minutes for a complete pass. Check **Source checks** for errors. The Mac and private collector ship with 550 direct boards across Greenhouse, Ashby, Lever and SmartRecruiters, including 222 new ones. Only boards with qualifying roles appear in the listings.
-2. Keep **One per company** and **Last 48h** selected. Under **Employer listings**, check **Added sources only** to see matches from the added boards and Jobright. The count shows how many employers currently appear exclusively through these sources after your other filters. This does not measure who you have seen in the past.
+1. On a Pacific weekday open **All jobs → Boards only**. Allow several minutes for a complete pass. Check **Source checks** for errors. The Mac and private collector ship with 673 fixed direct boards across Greenhouse, Ashby, Lever, SmartRecruiters and Workday, including the previous expansion of 222. The 130 startup boards are part of the fixed list. Only boards with qualifying roles appear in the listings.
+2. Keep **One per company** and **Last 48h** selected. Under **Employer listings**, check **Added sources only** to see matches from the added boards, startups, Workday, the weekly list and Jobright. The count shows how many employers currently appear exclusively through these sources after your other filters. This does not measure who you have seen in the past.
 3. Select **Hide tracked companies** to skip employers with any tracker record, including saved jobs. Click **Hide company for 7 days** beside a specific employer to skip its other jobs too. Use **Restore** above the list to undo it. Clearing filters leaves the seven-day choices intact. Names and expiry times stay in this browser. These controls affect employer listings, startup results and known companies in the All jobs shortlist and preview. The tracker and dedicated LinkedIn & Indeed tab stay available.
 4. Select **All sources → Jobright · new grad** to isolate Jobright links when present. The Mac and private collector check Jobright's public GitHub lists for [software](https://github.com/jobright-ai/2026-Software-Engineer-New-Grad) and [data](https://github.com/jobright-ai/2026-Data-Analysis-New-Grad). These are subsets. Check graduation requirements and the employer's application page. No signed-in account, paid search or API key is used to read these lists. A Jobright detail page may ask you to sign in when you open it.
 5. For experienced roles, use **Browse directly** for [CodeMind mid-level openings](https://github.com/codemind-hq/software-jobs-us/blob/main/jobs/mid-level.md), [Jobright](https://jobright.ai/), [HiringCafe](https://hiringcafe.com/) and [OpenRoles](https://openroles.today/). The OpenRoles link uses the selected role on the Mac and requests US jobs from the past day. Check the destination's filters. These links open on demand. Paste any employer URL into **Track a job from another site** to add it to the tracker.
@@ -128,9 +122,23 @@ Jobright reports calendar dates. For expiry the collector counts 48 hours from 0
 
 The Greenhouse description budget stays at 75 new requests per pass. The collector checks one recent US role per board before taking a second from any board. The order of these lookups affects available details, not the number of eligible titles.
 
+### Workday and weekly discovery
+
+1. Choose **All jobs → Boards only** once on a Pacific weekday. After the scan, check **Source checks** or run `python3 mac.py status`. The status shows how many Workday sites responded, weekly and startup board counts and the size of the approval index. Numbers refer to sources before filtering. Each feed can return zero qualifying jobs.
+2. Choose **Workday** under **All sources** and keep **Last 48h**. The scanner tries 42 public sites, including NVIDIA, Intel, Adobe, Salesforce, General Motors and PayPal. Each gets one software query and up to one rotating query for data, machine learning or backend. It examines up to 20 results per query and keeps recent matches across sweeps. This samples each board. Workday labels such as “Posted Yesterday” are estimated from Pacific midnight. These rows can expire early and never enter precise hourly filters or the timed shortlist.
+3. **Workday career pages** opens the actual employer pages, even if automated requests fail. A 429 means the site limited requests. The collector waits at least an hour between attempts per site. It never signs in or tries to bypass access controls. **Workday links to verify** can show additional roles from Open Jobs Data first seen within 48 hours. These may be older and stay outside the job counts. Use **Track** to review one. Workday application forms remain manual.
+4. The first eligible board run of a Pacific week refreshes [the public directories](data/SOURCES.md) automatically. This works even if you miss Monday. Job Watch selects up to 40 extra Ashby, Greenhouse or Lever boards after excluding the configured employers. Up to 12 slots go to US hiring companies matched to YC profiles. The rest use board identifiers matching names in the approval index. It samples different parts of these lists each week. Earlier employers can return. A directory or name match is a lead, and an active board may have no recent openings. A failed refresh can reuse the previous list and retry the next weekday.
+5. Check **This week’s employers** to isolate jobs from those boards. **Employers selected for this week** opens the boards even when they have no matching jobs. **One per company** and **Hide tracked companies** keep the list varied. Freshness still uses the 48-hour cutoff. The weekly list changes the employer pool, never the posting date.
+
+### H-1B history
+
+Open **H-1B history** to see recent roles at employers matched to historical approvals. The same checkbox on **All jobs** and **Startups** combines with the source, YC and weekly filters. Use **Last 48h** for the broadest selection. **Clear** on the dedicated tab restores the history requirement and hides known visa warnings. You can uncheck **Hide visa warnings** to inspect them.
+
+The bundle contains 1,905 normalized employer names matched against a [FY2024–26 compilation](data/SOURCES.md). Each matching job shows the source name, approved petition count and last recorded fiscal year. Historical approvals can include people continuing existing employment and related entities. Check the company and ask about the specific role. A name match may be wrong, missing history is inconclusive and a warning can be absent when the feed provides no description. The filter covers employer listings. It does not infer a sponsor from a LinkedIn post or an unverified link.
+
 ### Startups
 
-- Open [Startups](http://127.0.0.1:8765/?view=startups) and choose **YC only** for the YC-tagged subset. The initial list has 49 company boards including 28 YC profiles. Nine boards were already in the Mac watchlist or discovery list. The scanner deduplicates board IDs, bringing the Mac configuration from 290 to 331 feeds including Hacker News. These counts can change as the list grows. A read board can have zero relevant new jobs.
+- Open [Startups](http://127.0.0.1:8765/?view=startups) and choose **YC only**. There are 130 fixed startup boards, 90 with YC profile links. Weekly matches can add more. **More YC companies marked as hiring** gives up to 20 other company pages from YC-OSS for manual review. These profiles do not add to job counts. Check dates and identity on the original site.
 - The collector uses public Ashby, Greenhouse and Lever postings. It also checks the [official Hacker News API](https://github.com/HackerNews/API) for up to 25 recent [YC job ads](https://news.ycombinator.com/newsfaq.html), stopping at the 48-hour cutoff. The date is the ad date and can differ from the original job opening. **Open post** takes you to the ad or its destination. HN job ads and the monthly **Who is hiring?** thread are different sources.
 - **Browse directly** and **More startup boards and referral networks** open manual searches, including YC, Wellfound, VC portfolios, UB alumni and referral sites. These directories are not scanned. Use **Track a job from another site** for a direct HTTPS job URL, company and role. It creates a tracker entry without fetching the page. Sites may require a separate login.
 - **Priority** sorts startup jobs by recent posting time, technical role, matched skills and stated experience, with penalties for possible work restrictions and high minimum experience. It also works in **All jobs**. This is a sorting aid. Verify the full requirements, especially location, eligibility and experience. Growth-stage companies are included. An empty YC field means the company has no YC tag here.
@@ -205,6 +213,6 @@ Job Watch uses public index results and links you open yourself. The helper neve
 
 ## Developer verification
 
-Run `python3 tests/test_workflow.py`, `python3 tests/test_startups.py`, `python3 tests/test_sweep.py`, `python3 tests/test_discovery.py` and, after installing the watchlist dependencies, `python3 tests/test_pipeline.py`. These tests send no applications or messages.
+Run `python3 tests/test_employers.py`, `python3 tests/test_cloud.py`, `python3 tests/test_workflow.py`, `python3 tests/test_startups.py`, `python3 tests/test_sweep.py`, `python3 tests/test_discovery.py` and, after installing the watchlist dependencies, `python3 tests/test_pipeline.py`. These tests send no applications or messages.
 
 For an optional offline browser smoke test with Playwright and Chromium installed, run `python3 tests/dashboard_smoke.py` and `python3 tests/workflow_smoke.py`. They use loopback servers and synthetic results. They check the combined sweep, three tabs, freshness, AI controls, simulated forms, contacts, follow-up, CSV restore and mobile layout. The Mac service has no dependency on Playwright.

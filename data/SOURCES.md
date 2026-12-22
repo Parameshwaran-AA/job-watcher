@@ -1,0 +1,15 @@
+# Public discovery data
+
+## Employer and startup directories
+
+The Workday directory and additions to the startup board list use selected public tenant identifiers from [OpenRoles](https://github.com/datascry/openroles/tree/main/data/tenants), copyright 2026 datascry. Job Watch selects and reformats identifiers, adds display names, corrects site information and matches some employers with YC. The weekly rotation uses live directory records for Ashby, Greenhouse and Lever. The adapted OpenRoles lists are available under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). See [the data license](openroles-LICENSE.txt). The Salesforce career site also uses the [Open Jobs Data directory](https://github.com/ConorsCode/open-jobs-data). The separate Workday review list reads its [daily changes](https://github.com/ConorsCode/open-jobs-data/blob/main/data/README.md) under [the MIT license](open-jobs-data-LICENSE.txt). Changes in that file indicate when the feed discovered a link. They cannot date a vacancy.
+
+Hiring flags and company links come from the [unofficial YC-OSS directory](https://github.com/yc-oss/api) and [YC company pages](https://www.ycombinator.com/companies). Automated matching checks US region, active hiring, company name, website and slug against public board identifiers. Names may coincide. Verify the company on the linked board. The separate [Hacker News job feed](https://github.com/HackerNews/API) contains dated ads. Company directory entries alone never create openings.
+
+## H-1B history
+
+The bundled subset in history.json is derived from [GoodToApply's FY2024–26 compilation](https://github.com/goodtoapply/us-h1b-sponsors-2026/tree/1bb45daebb09e2d21d7558f5f878a0bf19bd978b) under CC0 / MIT. GoodToApply normalizes employer and subsidiary names from the [USCIS H-1B Employer Data Hub](https://www.uscis.gov/h-1b-data-hub). It is an independent compilation. Rows give a display name, approved petition count covering initial and continuing employment and last fiscal year in the source. The latest year can be partial. A count does not represent individual hires, today's policy, OPT eligibility, or a promise of sponsorship.
+
+Run `python3 tools/build_history.py` from a development checkout to rebuild with the pinned, checksum-verified CSV and current directories. The subset includes configured name matches, a selection of larger technical employers and technical employers with matching board identifiers. The CSV covers more names than the subset. The bundled file stays fixed between software updates. Only board discovery runs weekly. No personal details or list of applications go to a matching service.
+
+Matching uses whole names after punctuation and common legal suffix removal, a small alias table, and exclusions for short or ambiguous names. Collisions in the normalized source are omitted. Names alone cannot prove legal identity. The dashboard shows the source name so you can check. Missing history is unknown. Check each posting and ask the employer about sponsorship when needed.

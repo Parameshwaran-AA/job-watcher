@@ -65,7 +65,7 @@ The report checks the public repository anonymously and uses the dedicated token
 
 Use the Mac that installed the private collector. Update the public Git checkout with the commands in step 2 of [Install once from your Mac](#2-install-once-from-your-mac). Run `python3 cloud_setup.py` from that checkout. This refreshes the existing private collector and reinstalls the Mac dashboard. Use a fresh setup token restricted to the same personal repository with the permissions in the table above. The installer reuses a valid sync token. Keep organization permissions empty and confirm your spending controls before typing `FREE`. Delete the setup token after success.
 
-The new version includes 222 more direct boards, their license and the public Jobright reader. The expanded sweep may take longer. The schedule, eight-minute job limit, snapshot size guard and Tavily ceiling stay unchanged. On a weekday, choose **All jobs → Boards only** to check the new sources immediately on the Mac. The next scheduled private run uses the new collector. Look for **Jobright · new grad** under **Source checks** after sync.
+The combined update includes Jobright and the earlier expansion, 42 Workday career sites, weekly employer rotation, startup boards and a local copy of the H-1B name index. The shortcut `python3 mac.py update` also selects this cloud installer on an already configured Mac. The expanded sweep may take longer. The schedule, eight-minute job limit, snapshot size guard and Tavily ceiling stay unchanged. On a weekday, choose **All jobs → Boards only** to check the new sources immediately on the Mac. The next scheduled private run uses the new collector. Look for **Workday** and **Jobright · new grad** under **Source checks** after sync. The collector stops starting new board requests after about 350 seconds in the search step to leave time for saving results. Slow feeds can leave a partial scan. Check **Source checks** for skipped sources and **Workday career pages** for direct links.
 
 ## 4. Schedule, spending and storage
 
@@ -77,7 +77,7 @@ The new version includes 222 more direct boards, their license and the public Jo
 
 ## 5. Privacy and operation
 
-Only the collector modules, public board IDs, generic role settings and workflow are installed in the new repository. The original Git history, personal configuration, browser tracker, application materials, contact records and job database are excluded. This setup does not remove information previously committed to your existing public repository. Review its public configuration separately.
+Only the collector modules, public board directories, historical employer index, source notices, generic role settings and workflow are installed in the new repository. The original Git history, personal configuration, browser tracker, application materials, contact records and job database are excluded. This setup does not remove information previously committed to your existing public repository. Review its public configuration separately.
 
 GitHub stores the private code, Actions secret, temporary listings, usage counts and logs. The workflow uses read-only repository permissions, pinned actions and a separate step for the Tavily secret. It removes extracted recruiter names, inbox fields and form previews from snapshots. Public titles and URLs may still contain names. Keep private repository access limited. Anyone with write access could change a workflow to access secrets. Use two-factor authentication.
 

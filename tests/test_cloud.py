@@ -38,7 +38,8 @@ class Cloud(unittest.TestCase):
         self.assertTrue((self.folder/"data/open-jobs-data-LICENSE.txt").is_file())
         subprocess.run([sys.executable, "-c", "from jobwatch import discovery as d; "
                         "kinds=[b[0] for b in d.boards(True)]; assert kinds.count('jobright') == 2; "
-                        "assert sum(k in d.DIRECT for k in kinds)>=550"],
+                        "assert sum(k in d.DIRECT for k in kinds)>=630; assert kinds.count('workday')>=42; "
+                        "assert d.employers.evidence('Nvidia'); assert len(d.STARTUPS)>=130"],
                        cwd=self.folder,check=True)
 
     def test_privacy(self):

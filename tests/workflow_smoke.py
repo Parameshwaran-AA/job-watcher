@@ -50,6 +50,69 @@ def seed(folder):
     return now
 
 
+def expansion(page, home, folder):
+    now=seed(folder)
+    path=folder/"discovery.json"
+    data=d.read_json(path,{})
+    first,other,startup=data["jobs"]
+    first.update(visaWarning=True,h1b=10,h1bName="Example",h1bYear=2025)
+    startup.update(yc=True,weekly=True,h1b=2,h1bName="Sample",h1bYear=2026)
+    base="https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite"
+    data["jobs"].append(dict(other,company="NVIDIA",id="workday:nvidia:1",source="workday",
+                             postedDay="2026-12-22",h1bName="Nvidia",h1bYear=2026,h1b=120,
+                             url=base+"/job/US/Engineer_1"))
+    data.update(historySize=1905,workdaySites={"nvidia":["NVIDIA",base]},
+                workdayReview=dict(links=[dict(company="NVIDIA",title="Other Engineer",found=now-500,
+                                                url=base+"/job/US/Engineer_22")]),
+                weekly=dict(week="2026-12-21",boards=[["ashby","sample","Sample","sample"]],
+                            pages=[["Example","example"]]),
+                stats={"workday:nvidia":dict(success=now,matches=1,undated=0),
+                       "ashby:sample":dict(success=now,matches=1,undated=0)})
+    d.save(path,data)
+    page.goto(home)
+    page.wait_for_selector("#list .row")
+    assert "1/1 sites read" in page.inner_text("#directoryStatus")
+    page.check("#weeklyOnly")
+    assert page.locator("#list .row").count()==1
+    assert "Sample" in page.inner_text("#list")
+    page.click("#reset")
+    page.check("#h1bOnly")
+    page.select_option("#source","workday")
+    assert page.locator("#list .row").count()==1 and "NVIDIA" in page.inner_text("#list")
+    assert "Other Engineer" not in page.inner_text("#list")
+    assert page.locator("#queueList .pick").count()==0
+    page.select_option("#live","24")
+    assert "Last 48h" in page.inner_text("#list")
+    page.click("#workdayDirectory summary")
+    assert page.locator("#workdayPages a").get_attribute("href")==base
+    page.click("#workdayReview summary")
+    page.click("#reviewLinks button")
+    page.wait_for_selector("#editor[open]")
+    page.keyboard.press("Escape")
+    page.click("#historyTab")
+    page.wait_for_selector("#list .row")
+    assert page.is_checked("#avoid") and not page.is_visible("#h1bOnly")
+    assert page.locator("#list .row").count()==2 and "Example" not in page.inner_text("#list")
+    page.uncheck("#avoid")
+    assert "Example" in page.inner_text("#list") and "Check restrictions" in page.inner_text("#list")
+    assert "120 approved petitions" in page.inner_text("#list")
+    page.click("#reset")
+    assert page.is_checked("#avoid") and page.locator("#list .row").count()==2
+    assert not page.is_visible("#workdayReview")
+    page.set_viewport_size(dict(width=360,height=830))
+    assert page.evaluate("document.body.scrollWidth")<=360
+    page.click("#startupsTab")
+    page.wait_for_selector("#list .row")
+    page.check("#ycOnly")
+    page.check("#h1bOnly")
+    page.check("#weeklyOnly")
+    assert page.locator("#list .row").count()==1
+    page.click("#ycDirectory summary")
+    assert page.locator("#ycPages a").get_attribute("href")=="https://www.ycombinator.com/companies/example"
+    page.set_viewport_size(dict(width=1230,height=960))
+    seed(folder)
+
+
 def run(folder):
     mac.DATA=folder
     mac.KEY=folder/"search.key"
@@ -69,6 +132,7 @@ def run(folder):
         page.on("pageerror",lambda e:errors.append(str(e)))
         page.route("**/*",lambda r:r.continue_() if r.request.url.startswith(home) else r.abort())
         try:
+            expansion(page,home,folder)
             page.goto(home)
             page.wait_for_selector("#queueList .pick")
             assert page.locator("#list .row").count()==2

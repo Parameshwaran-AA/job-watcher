@@ -228,7 +228,8 @@ let allPicks=false;
 function renderPicks(boards, now, excluded=new Set()){
   if(!homePage)return;
   const hours=$("queueDay").checked?24:8;
-  const leads=localMode?linkPool(now).filter(j=>j.matched&&inHours(j,now,hours)
+  const boardOnly=$("source").value||$("h1bOnly").checked||$("weeklyOnly").checked||$("expandedOnly").checked;
+  const leads=localMode&&!boardOnly?linkPool(now).filter(j=>j.matched&&inHours(j,now,hours)
     &&!excluded.has(companyKey(j.company||""))
     &&includesWords(j,$("keyword").value)&&!isTracked(asLead(j))&&!j.over).map(asLead):[];
   const pool=[...boards.filter(j=>inHours(j,now,hours)),...leads]
@@ -252,6 +253,7 @@ function renderPicks(boards, now, excluded=new Set()){
   $("priorityCount").textContent=ranked.length+" under "+hours+"h";
   $("queueHelp").textContent=ranked.length?
     "One per known employer · no flagged restrictions · board filters apply to boards. Verify dates and eligibility.":
+    boardOnly?"No timed matches here. The list below includes date-only jobs when Last 48h is selected.":
     "No qualifying matches. Widen to 24 hours or review undated links on LinkedIn & Indeed.";
   const target=$("queueList");
   target.replaceChildren();

@@ -15,12 +15,13 @@ from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
-from . import geo, jobright, match, roles, startups
+from . import employers, geo, jobright, match, roles, startups, workday
 
 ROOT = Path(__file__).resolve().parents[1]
 PT = ZoneInfo("America/Los_Angeles")
 TTL = 48 * 3600
 API = {
+    "workday": None,  # Tenant-specific POST prepared by workday.load
     "jobright": jobright.HISTORY,
     "hackernews": startups.HN_JOBS,
     "greenhouse": "https://boards-api.greenhouse.io/v1/boards/{}/jobs",
@@ -74,6 +75,9 @@ def save(path, result):
 
 
 def fetch(url):
+    if isinstance(url, Request):
+        with urlopen(url, timeout=10) as stream:
+            return json.loads(stream.read(2_000_000))
     markdown = url.startswith("https://raw.githubusercontent.com/jobright-ai/")
     req = Request(url, headers={"Accept": "text/plain" if markdown else "application/json",
                                 "User-Agent": "JobWatcher/3 personal career monitor"})
@@ -112,6 +116,8 @@ def boards(local):
         codes.setdefault((kind, token), name)
     codes["hackernews", "yc"] = "YC via Hacker News"
     if local:
+        for token, (name, _, _) in workday.SITES.items():
+            codes["workday", token] = name
         for kind in ("himalayas", "jobicy"):
             codes[kind, "remote"] = kind.title()
         for token in jobright.LISTS:
@@ -129,7 +135,7 @@ def fields(kind, token, j):
     if kind == "lever":
         return (j["text"], j["categories"].get("location"), j["hostedUrl"], j.get("createdAt"),
                 j.get("descriptionPlain"), j.get("country"))
-    if kind in ("ashby", "hackernews", "jobright"):
+    if kind in ("ashby", "hackernews", "jobright", "workday"):
         locations = [j.get("location")] + [s.get("location") for s in (j.get("secondaryLocations") or [])]
         where = " · ".join(dict.fromkeys(loc for loc in locations if loc))
         return j["title"], where, j["jobUrl"], j.get("publishedAt"), j.get("descriptionPlain"), ""
@@ -213,7 +219,7 @@ def collect_questions(data):
     return items
 
 
-def details(jobs, existing, reader, settings, stats, *, manual=False):
+def details(jobs, existing, reader, settings, stats, *, manual=False, deadline=None):
     # Reuse every cached description before spending the 75-request budget.
     counts, pending = defaultdict(int), []
     for j in sorted(jobs.values(), key=lambda j: j["posted"], reverse=True):
@@ -234,7 +240,7 @@ def details(jobs, existing, reader, settings, stats, *, manual=False):
         counts[token] += 1
     # Take the newest role per board first. Stable sorting preserves recency within a round.
     for _, token, job_id, j in sorted(pending, key=lambda row: row[0])[:75]:
-        if not in_window(time.time(), manual=manual):
+        if (deadline is not None and time.monotonic() >= deadline) or not in_window(time.time(), manual=manual):
             break
         time.sleep(.3)
         try:
@@ -255,7 +261,7 @@ def details(jobs, existing, reader, settings, stats, *, manual=False):
             stats[key]["detailErrors"] = stats[key].get("detailErrors", 0)+1
 
 
-def extract(board, data, now, settings, sponsors):
+def extract(board, data, now, settings, sponsors, registry=None):
     kind, token, name = board
     rows = data if kind == "lever" else data["content" if kind == "smartrecruiters" else "jobs"]
     if not isinstance(rows, list):
@@ -263,7 +269,7 @@ def extract(board, data, now, settings, sponsors):
     stats = dict(total=len(rows), undated=0, invalid=0, fresh=0, matches=0)
     found = []
     code = f"{kind}:{token}"
-    startup = STARTUPS.get(code)
+    startup = (STARTUPS if registry is None else registry).get(code)
     for j in rows:
         try:
             if j.get("isListed") is False:
@@ -318,10 +324,13 @@ def extract(board, data, now, settings, sponsors):
                               us=us, intern=roles.is_intern(title),
                               h1b=sponsors.get(token, {}).get("approvals"),
                               capExempt=f"{kind}:{token}" in settings.get("cap_exempt", []))
-            if code in EXTRA_CODES or kind == "jobright":
+            if code in EXTRA_CODES or kind in ("jobright", "workday") or startup:
                 item["expanded"] = True
             if kind == "jobright":
                 item.update(postedDay=j["day"], workplace=j["model"], h1b=None)
+            if kind == "workday":
+                item.update(postedDay=j["day"], h1b=None)
+            employers.tag(item)
             if startup or kind == "hackernews":
                 item.update(startup=True, yc=bool(kind == "hackernews" or startup[1]))
                 if startup and startup[1]:
@@ -352,7 +361,7 @@ def extract(board, data, now, settings, sponsors):
     return found, stats
 
 
-def collect(local=False, directory=None, reader=fetch, *, manual=False):
+def collect(local=False, directory=None, reader=fetch, *, manual=False, deadline=None):
     now = int(time.time())
     if not in_window(now, manual=manual):
         print("Outside weekday collection hours (08:00–20:00 Pacific).")
@@ -363,72 +372,126 @@ def collect(local=False, directory=None, reader=fetch, *, manual=False):
     sponsors = read_json(ROOT / "sponsors.json", {})
     sponsors = sponsors.get("companies", sponsors)
     existing = {j["id"]: j for j in previous.get("jobs", []) if active(j, now)}
+
+    def allowed():
+        return ((deadline is None or time.monotonic() < deadline)
+                and in_window(time.time(), manual=manual))
+
+    def checked_read(request):
+        if not allowed():
+            raise TimeoutError("Collection paused")
+        return reader(request)
+
     stats, jobs = {}, {}
+    roster = boards(local)
+    registry = dict(STARTUPS)
+    weekly = {}
+    with_workday = local and any(b[0] == "workday" for b in roster)
+    if with_workday:
+        weekly = employers.weekly(previous.get("weekly", {}), roster, now, reader, allowed)
+    weekly_codes = set()
+    for kind, token, name, slug in weekly.get("boards", []):
+        code = f"{kind}:{token}"
+        weekly_codes.add(code)
+        roster.append((kind, token, name))
+        if slug:
+            registry[code] = [name, slug]
+
+    def paced(kind, request):
+        if not allowed():
+            raise TimeoutError("Collection paused")
+        with LOCKS[kind]:
+            time.sleep(max(0, LAST[kind] + (0.55 if kind == "workday" else 0.30) - time.monotonic()))
+            LAST[kind] = time.monotonic()
+        return checked_read(request)
+
     def process(board):
         kind, token, name = board
         code = kind + ":" + token
-        last = previous.get("stats", {}).get(code, {}).get("success", 0)
+        prior = previous.get("stats", {}).get(code, {})
+        last = prior.get("success", 0)
+        if kind == "workday" and now - prior.get("attempt", last) < 3600:
+            return code, None, prior
         if kind in ("jobicy", "himalayas", "jobright") and now-last < 3600:
-            return code, None, previous["stats"][code]
+            return code, None, prior
         try:
-            with LOCKS[kind]:
-                time.sleep(max(0, LAST[kind]+0.30-time.monotonic()))
-                LAST[kind] = time.monotonic()
-            if not in_window(time.time(), manual=manual):
-                return code, None, dict(error="window ended", success=last)
-            url = API[kind].format(jobright.LISTS[token] if kind == "jobright" else token)
-            data = reader(url)
+            if kind == "workday":
+                data = workday.load(token, workday.SITES[token], now, lambda req: paced(kind, req))
+            else:
+                url = API[kind].format(jobright.LISTS[token] if kind == "jobright" else token)
+                data = paced(kind, url)
             if kind == "jobright":
-                if not in_window(time.time(), manual=manual):
-                    raise TimeoutError("Window closed")
-                data = jobright.load(token, data, now, reader)
+                data = jobright.load(token, data, now, checked_read)
             if kind == "hackernews":
-                data = startups.story_jobs(data, reader, now, TTL, lambda: in_window(time.time(), manual=manual))
+                data = startups.story_jobs(data, checked_read, now, TTL, allowed)
             if kind == "himalayas":
                 for _ in range(3):
                     cursor = data.get("nextCursor")
-                    if not cursor or not in_window(time.time(), manual=manual):
+                    if not cursor or not allowed():
                         break
                     more = reader(url + "&" + urlencode({"cursor":cursor}))
                     data["jobs"].extend(more["jobs"])
                     data["nextCursor"] = more.get("nextCursor")
-            items, status = extract(board, data, now, settings, sponsors)
-            if kind == "jobright":
+            items, status = extract(board, data, now, settings, sponsors, registry)
+            if code in weekly_codes:
+                for job in items:
+                    job.update(weekly=True, expanded=True)
+            if kind == "workday":
+                status.update(detailErrors=data["failures"])
+            if kind in ("jobright", "workday"):
                 status["invalid"] += data["malformed"]
             if kind == "hackernews":
                 status.update(detailErrors=data["failures"], checked=data["checked"])
             return code, items, dict(status, success=now)
         except Exception as e:
-            return code, None, dict(error=str(getattr(e, "code", type(e).__name__)), success=last)
+            return code, None, dict(error=str(getattr(e, "code", type(e).__name__)), success=last, attempt=now)
 
     # Interleave providers so one rate-limited queue cannot tie up all workers.
     # Keep the original result order so direct boards win over directory links.
-    roster = boards(local)
     offsets = defaultdict(int)
     def order(board):
         kind = board[0]
         offsets[kind] += 1
-        return (kind in DIRECT, offsets[kind])
+        return (kind in DIRECT and kind+":"+board[1] not in weekly_codes, offsets[kind])
 
     with ThreadPoolExecutor(max_workers=6) as pool:
         results = {b[:2]: pool.submit(process, b) for b in sorted(roster, key=order)}
         for board in roster:
             code, items, status = results[board[:2]].result()
             stats[code] = status
-            if (items is None or code.endswith(":remote") or code.startswith("smartrecruiters:")
+            if (items is None or code.endswith(":remote") or code.startswith(("smartrecruiters:", "workday:"))
                     or (code == "hackernews:yc" and status.get("detailErrors"))):
                 for key, j in existing.items():
                     if key.startswith(code + ":"):
                         jobs[key] = j
             for item in items or []:
-                item["found"] = existing.get(item["id"], {}).get("found", now)
+                prior = existing.get(item["id"], {})
+                item["found"] = prior.get("found", now)
+                if item["source"] == "workday" and prior and prior["posted"] < item["posted"]:
+                    item.update(posted=prior["posted"], postedDay=prior["postedDay"])
                 jobs[item["id"]] = item
     result = dict(generated=now, jobs=list(jobs.values()), stats=stats,
-                  startupBoards=list(STARTUPS), ycBoards=[k for k, (_, slug) in STARTUPS.items() if slug])
+                  startupBoards=list(registry), ycBoards=[k for k, (_, slug) in registry.items() if slug])
     if local:
+        sites = {t:[name, workday.home(t, workday.SITES[t])] for k,t,name in roster if k == "workday"}
+        result.update(weekly=weekly, workdaySites=sites, historySize=len(employers.HISTORY))
+        if with_workday:
+            backup = previous.get("workdayReview", {})
+            if now - backup.get("checked", 0) >= 3600 and allowed():
+                try:
+                    links = workday.review_links(reader(workday.RECENT), now, stamp, settings)
+                    backup = dict(checked=now, links=links)
+                except Exception:
+                    backup = dict(backup, checked=now, error=True)
+            present = {job["url"] for job in jobs.values()}
+            links = [r for r in backup.get("links", [])
+                     if 0 <= now - r["found"] < TTL and r["url"] not in present]
+            result["workdayReview"] = dict(backup, links=links)
         save(path, result)
-        details(jobs, existing, reader, settings, stats, manual=manual)
+        details(jobs, existing, reader, settings, stats, manual=manual, deadline=deadline)
         result["jobs"] = [j for j in result["jobs"] if active(j, time.time())]
+        if deadline is not None and time.monotonic() >= deadline:
+            result["partial"] = True
     if not local:
         for j in result["jobs"]:
             for field in ("inbox", "questions", "recruiter", "contactKind"):

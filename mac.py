@@ -311,6 +311,8 @@ def install():
     for name in ("mac.py", "cloud_setup.py", "cloud_runner.py", "companies.txt", "config.toml", "data/boards.json", "data/startups.json", "docs/index.html",
                  "jobwatch/__init__.py", "jobwatch/geo.py", "jobwatch/match.py", "jobwatch/roles.py",
                  "jobwatch/assistant.py", "jobwatch/budget.py", "docs/workflow.js", "docs/workflow.css",
+                 "data/workday.json", "data/history.json", "data/openroles-LICENSE.txt", "data/SOURCES.md",
+                 "jobwatch/employers.py", "jobwatch/workday.py",
                  "data/expanded.json", "data/open-jobs-data-LICENSE.txt", "jobwatch/jobright.py",
                  "jobwatch/discovery.py", "jobwatch/startups.py", "jobwatch/leads.py", "sponsors.json"):
         src, dest = ROOT / name, APP / name
@@ -332,6 +334,13 @@ def main():
         server.serve_forever()
     elif sys.platform != "darwin":
         raise SystemExit("Installation requires macOS.")
+    elif cmd == "update":
+        if cloud_enabled():
+            print("Updating the existing private collector and this Mac.", flush=True)
+            os.execv(sys.executable, [sys.executable, str(ROOT / "cloud_setup.py")])
+        else:
+            print("Updating this Mac. Local scheduling stays enabled.")
+            install()
     elif cmd == "install":
         install()
     elif cmd == "key":
@@ -384,10 +393,16 @@ def main():
         for name in ("discovery", "leads"):
             d = read_json(DATA / (name + ".json"), {})
             print(name, time.ctime(d["generated"]) if d else "no run yet")
+            if name == "discovery" and d.get("historySize"):
+                sites = d.get("workdaySites", {})
+                ok = sum(1 for token in sites if d["stats"].get("workday:"+token, {}).get("success")
+                         and not d["stats"]["workday:"+token].get("error"))
+                print(f"Workday {ok}/{len(sites)} sites read ·", len(d["startupBoards"]), "startup boards ·",
+                      len(d.get("weekly", {}).get("boards", [])), "weekly boards ·", d["historySize"], "H-1B names")
         if LOG.exists():
             print(LOG.read_text()[-1500:])
     else:
-        raise SystemExit("Usage: python3 mac.py install | key | status | local | forget | uninstall")
+        raise SystemExit("Usage: python3 mac.py install | update | key | status | local | forget | uninstall")
 
 
 if __name__ == "__main__":
