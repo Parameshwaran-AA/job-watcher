@@ -73,6 +73,35 @@ def run(folder):
             page.wait_for_selector("#queueList .pick")
             assert page.locator("#list .row").count()==2
             assert page.locator("#queueList .pick").count()==3
+            assert page.is_visible("#careerSites") and page.is_visible("#linkBox")
+            page.locator("#list .mute").first.click()
+            assert page.locator("#list .row").count()==1
+            page.reload()
+            page.wait_for_selector("#mutedList button")
+            assert page.locator("#list .row").count()==1
+            page.get_by_text("Restore Example",exact=True).click()
+            assert page.locator("#list .row").count()==2
+            page.evaluate("""()=>{
+                loadRecords({old:{company:"Example, Inc.",stage:"saved"}});
+                const j={...DATA.jobs[0],id:"jobright:software:1",company:"New Co",source:"jobright",
+                  url:"https://jobright.ai/jobs/info/1234567890abcdef12345678",expanded:true,
+                  postedDay:"2026-12-17",posted:Math.floor(Date.now()/1000)-90};
+                DATA.jobs.push(j);render();
+            }""")
+            page.check("#skipTracked")
+            assert page.locator("#list .row").count()==2
+            assert "Example" not in page.inner_text("#list")
+            page.check("#expandedOnly")
+            assert page.locator("#list .row").count()==1
+            assert "1 only from added sources" in page.inner_text("#count")
+            assert "View on Jobright" in page.inner_text("#list")
+            assert "time unknown" in page.inner_text("#list")
+            assert "New Co" not in page.inner_text("#queueList")
+            page.select_option("#live","24")
+            assert not page.locator("#list .row").count()
+            page.click("#reset")
+            assert page.locator("#list .row").count()==3
+            page.evaluate("DATA.jobs.pop();loadRecords(readTracker());render()")
             assert not page.is_checked("#aiOpt")
             assert page.locator("#queueList a.apply").first.evaluate(
                 "el=>getComputedStyle(el).color!==getComputedStyle(el).backgroundColor")

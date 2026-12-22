@@ -61,6 +61,12 @@ python3 cloud_setup.py usage
 
 The report checks the public repository anonymously and uses the dedicated token for the private repository. It displays available active artifacts and cache sizes. Unavailable data is unknown. This does not check historical consumption or request account billing permissions. Use the account billing page for your complete bill, including other repositories, shared storage and any delayed usage.
 
+### Update an existing private collector
+
+Use the Mac that installed the private collector. Update the public Git checkout with the commands in step 2 of [Install once from your Mac](#2-install-once-from-your-mac). Run `python3 cloud_setup.py` from that checkout. This refreshes the existing private collector and reinstalls the Mac dashboard. Use a fresh setup token restricted to the same personal repository with the permissions in the table above. The installer reuses a valid sync token. Keep organization permissions empty and confirm your spending controls before typing `FREE`. Delete the setup token after success.
+
+The new version includes 222 more direct boards, their license and the public Jobright reader. The expanded sweep may take longer. The schedule, eight-minute job limit, snapshot size guard and Tavily ceiling stay unchanged. On a weekday, choose **All jobs → Boards only** to check the new sources immediately on the Mac. The next scheduled private run uses the new collector. Look for **Jobright · new grad** under **Source checks** after sync.
+
 ## 4. Schedule, spending and storage
 
 - Four weekday slots at **8:23 am, 11:23 am, 2:23 pm and 5:23 pm Pacific**. That is **11:23 am, 2:23 pm, 5:23 pm and 8:23 pm Eastern**. GitHub may delay or skip scheduled runs. The collector checks for a Pacific weekday between 8 am and 8 pm before it starts. [GitHub scheduling](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule).

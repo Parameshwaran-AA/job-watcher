@@ -5,6 +5,7 @@
 **[Update or install Job Watch for Mac](SETUP.md#update-an-existing-installation)**. The Mac dashboard runs at [127.0.0.1:8765](http://127.0.0.1:8765/). The installed program and your Git checkout are separate, so run the installer after pulling updates.
 
 - **All jobs** combines employer listings, startups and indexed leads in **Apply first**. **Boards only** uses zero Tavily credits.
+- **[More employers](SETUP.md#find-more-employers)** expands the Mac and private collector to 550 configured career boards plus two public Jobright lists. Try **Added sources only** and **Hide tracked companies**, or hide any employer for a week.
 - **LinkedIn & Indeed** separates hiring posts and job links. The default LinkedIn window is under eight hours. **Include 24h** expands it. Verify estimated times on the original listing.
 - **Startups** includes a YC filter. **Tracker** holds application references, contacts, reminders, time logs and results by source in the current browser.
 - **[Credit controls](SETUP.md#how-the-monthly-credit-limit-works)** stop Mac searches at 900 used or reserved, subject to lower provider limits. **Pause automatic Tavily** leaves manual searches and free boards available.

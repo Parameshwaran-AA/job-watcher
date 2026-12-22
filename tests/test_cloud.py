@@ -35,7 +35,10 @@ class Cloud(unittest.TestCase):
         self.assertNotIn("profile", (self.folder/"config.toml").read_text())
         self.assertFalse((self.folder/"jobs.db").exists())
         self.assertFalse((self.folder/"search.key").exists())
-        subprocess.run([sys.executable, "-c", "import cloud_runner as c; assert len(c.discovery.boards(True))>=300"],
+        self.assertTrue((self.folder/"data/open-jobs-data-LICENSE.txt").is_file())
+        subprocess.run([sys.executable, "-c", "from jobwatch import discovery as d; "
+                        "kinds=[b[0] for b in d.boards(True)]; assert kinds.count('jobright') == 2; "
+                        "assert sum(k in d.DIRECT for k in kinds)>=550"],
                        cwd=self.folder,check=True)
 
     def test_privacy(self):

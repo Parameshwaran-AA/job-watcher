@@ -24,8 +24,9 @@ REPO = OWNER + "/job-watch-private"
 BASE = "repos/" + REPO
 SERVICE = "local.jobwatcher.github.sync"
 TOKEN_URL = "https://github.com/settings/personal-access-tokens/new?target_name=" + OWNER
-FILES = ["cloud_runner.py", "data/boards.json", "data/startups.json"] + [
-    "jobwatch/"+n+".py" for n in ("__init__", "budget", "discovery", "geo", "leads", "match", "roles", "startups")]
+FILES = ["cloud_runner.py", "data/boards.json", "data/startups.json", "data/expanded.json",
+         "data/open-jobs-data-LICENSE.txt"] + [
+    "jobwatch/"+n+".py" for n in ("__init__", "budget", "discovery", "geo", "jobright", "leads", "match", "roles", "startups")]
 
 
 def check_token(value):

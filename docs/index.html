@@ -261,6 +261,12 @@ button:disabled{cursor:default!important;opacity:.58}
 #list .metaLine{margin:4px 0 0;font-size:12.5px;color:var(--muted)}
 #list .via a,.minorLink{font:inherit;color:var(--signal);text-decoration:none}
 #list .via a:hover,.minorLink:hover{text-decoration:underline}
+#list .mute{border:0;background:none;padding:0 3px;color:var(--muted);font:inherit;
+ cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+#list .mute:hover{color:var(--signal)}
+#careerSites,#mutedList{margin-top:10px}
+#mutedList:empty{display:none}
+#mutedList .action{font-size:12px;padding:4px 8px}
 #list .via .new{font-size:12px}
 #list .tag{color:var(--ink);font-weight:600}
 #links .linkActions{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
@@ -418,7 +424,15 @@ dialog .direct a{font-size:13px}
         <a href="https://refer.me/">Refer.me</a>
       </div>
     </details>
-    <details id="linkBox"><summary>Track a job from another site</summary>
+  </div>
+  <div id="careerSites" class="direct" hidden>
+    <span>Browse directly</span>
+    <a href="https://jobright.ai/" target="_blank" rel="noreferrer">Jobright ↗</a>
+    <a href="https://hiringcafe.com/" target="_blank" rel="noreferrer">HiringCafe ↗</a>
+    <a href="https://github.com/codemind-hq/software-jobs-us/blob/main/jobs/mid-level.md" target="_blank" rel="noreferrer">CodeMind mid-level ↗</a>
+    <a id="openRoles" href="https://openroles.today/?country=US&amp;since=24h" target="_blank" rel="noreferrer">OpenRoles US · 24h ↗</a>
+  </div>
+  <details id="linkBox"><summary>Track a job from another site</summary>
       <form class="direct" id="externalForm">
         <input required type="url" pattern="https://.+" maxlength="2048" id="externalUrl" placeholder="https://… job link" aria-label="Job URL">
         <input required id="externalCompany" maxlength="110" placeholder="Company" aria-label="Company">
@@ -426,8 +440,7 @@ dialog .direct a{font-size:13px}
         <button class="action">Review &amp; track</button>
       </form>
       <p id="externalStatus" role="status"></p>
-    </details>
-  </div>
+  </details>
   <div class="direct" id="openSites">
     <span>Open directly · 24h</span>
     <a id="posts" target="_blank" rel="noreferrer">LinkedIn posts ↗</a>
@@ -572,8 +585,11 @@ dialog .direct a{font-size:13px}
   </label>
   <label class="ctl chk"><input type="checkbox" id="focus"><span>Core software, AI &amp; data</span></label>
   <label class="ctl chk"><input type="checkbox" id="avoid"><span>Hide visa warnings</span></label>
+  <label class="ctl chk" hidden title="Limit employer listings to the 222 added career boards and available Jobright links"><input type="checkbox" id="expandedOnly"><span>Added sources only</span></label>
+  <label class="ctl chk"><input type="checkbox" id="skipTracked"><span>Hide tracked companies</span></label>
   <button class="reset" id="reset">Clear</button>
 </div>
+<div id="mutedList" class="direct"></div>
 
 <div class="bar" id="boardActions">
   <input type="file" id="importFile" accept=".csv,text/csv" hidden>
@@ -954,7 +970,8 @@ function initTracker(){
     const url=validUrl($("externalUrl").value.trim());
     if(!url){$("externalStatus").textContent="Enter a direct HTTPS job link.";return;}
     $("externalStatus").textContent="";
-    editRecord({id:"url:"+url,url,title:$("externalTitle").value.trim(),company:$("externalCompany").value.trim(),source:"Manual startup link"});
+    editRecord({id:"url:"+url,url,title:$("externalTitle").value.trim(),company:$("externalCompany").value.trim(),
+      source:startupPage?"Manual startup link":"Manual job link"});
   };
   function openTracker(filter){
     $("trackFilter").value=filter;$("trackQuery").value="";
@@ -1115,9 +1132,11 @@ function includesWords(j,query){
 function render(){
   if(leadPage)return;
   const s=state(), now=Date.now()/1000;
+  const excluded=hiddenCompanies(now);
   $("scoreOut").textContent=s.min;
-  const rows=DATA.jobs.filter(j=>{
+  const matches=DATA.jobs.filter(j=>{
     if(!isFresh(j,now)||!validUrl(j.url)||isTracked(j))return false;
+    if(excluded.has(companyKey(j.company)))return false;
     if(startupPage && (!j.startup || ($("ycOnly").checked&&!j.yc)))return false;
     if(!includesWords(j,$("keyword").value))return false;
     if($("source").value && j.source!==$("source").value)return false;
@@ -1128,12 +1147,15 @@ function render(){
     if(s.us && j.us===false)return false;
     if(s.type==="job" && isIntern(j))return false;
     if(s.type==="intern" && !isIntern(j))return false;
-    if(s.live && now-(j.posted||j.found)>=s.live*3600)return false;
+    if(s.live && (j.postedDay||now-(j.posted||j.found)>=s.live*3600))return false;
     if(s.h1b && !(j.h1b>0) || s.cap && !j.capExempt)return false;
     if(s.fam!=="all" && j.family!==s.fam)return false;
     if(s.since && now-j.found>s.since*3600)return false;
     return !SELECTED.size || SELECTED.has(j.company);
   });
+  const rows=$("expandedOnly").checked?matches.filter(j=>j.expanded):matches;
+  const added=new Set(matches.filter(j=>j.expanded).map(j=>companyKey(j.company)));
+  for(const j of matches)if(!j.expanded)added.delete(companyKey(j.company));
   rows.sort((a,b)=>
     s.sort==="score"?b.score-a.score:
     s.sort==="company"?a.company.localeCompare(b.company)||b.found-a.found:
@@ -1141,29 +1163,34 @@ function render(){
     (s.sort==="priority"?fits(b).priority-fits(a).priority:0)||(b.posted||b.found)-(a.posted||a.found));
   const n=new Set(rows.map(j=>companyKey(j.company))).size;
   const visible=spread(rows,$("spread").value);
-  renderPicks(rows,now);
+  renderPicks(rows,now,excluded);
   $("headline").textContent=rows.length+(startupPage?" startup":" matching")+(rows.length===1?" role":" roles")+
     " across "+n+(n===1?" employer":" employers");
   $("count").textContent="Showing "+visible.length+" of "+rows.length+" roles · "+n+" distinct employers"
+    +(homePage&&added.size?" · "+added.size+" only from added sources":"")
     +($("spread").value==="one"&&rows.length>n?" · Choose All to see every listing":"");
   $("list").replaceChildren();
   if(!visible.length){
     const msg=document.createElement("p");msg.className="empty";
-    msg.textContent="No matching listings in the last 48 hours. Clear filters or check Source checks above.";
+    msg.textContent=$("source").value==="jobright"&&s.live?
+      "Jobright lists dates without times. Choose Last 48h to include them.":
+      "No matching listings. Clear filters, restore hidden employers or check Source checks above.";
     $("list").append(msg);
   }
   for(const j of visible)$("list").append(jobCard(j,now));
-  if(homePage&&localMode)renderLeadSummary(now);
+  if(homePage&&localMode)renderLeadSummary(now,excluded);
 }
 
 function jobCard(j,now){
   const row=document.createElement("article"),left=document.createElement("div"),right=document.createElement("div");
   row.className="row";right.className="right";
   const via=document.createElement("div");via.className="via";
-  if(now-(j.posted||j.found)<86400){
+  if(!j.postedDay&&now-(j.posted||j.found)<86400){
     const tag=document.createElement("span");tag.className="new";tag.textContent="New";via.append(tag);
   }
-  via.append((srcNames[j.source]||j.source)+" · "+(j.story?"HN post ":j.posted?"Posted ":"First seen ")+ago(j.posted||j.found));
+  via.append((srcNames[j.source]||j.source)+" · "+(j.postedDay?"Listed "+j.postedDay+" · time unknown":
+    (j.story?"HN post ":j.posted?"Posted ":"First seen ")+ago(j.posted||j.found)));
+  if(j.expanded&&!j.postedDay)via.append(" · Added board");
   if(j.startup){
     via.append(" · ");
     if(j.ycUrl)via.append(anchor("YC company ↗",j.ycUrl));
@@ -1177,6 +1204,9 @@ function jobCard(j,now){
   meta.append(co," · "+[j.location||"Location unclear",j.workplace,expText(j)].filter(Boolean).join(" · "));
   if(j.h1b!=null)meta.append(" · H-1B history "+Number(j.h1b).toLocaleString());
   if(j.capExempt)meta.append(" · Check cap exemption");
+  const mute=button("Hide company for 7 days",()=>setHidden(j.company,true));
+  mute.className="mute";mute.setAttribute("aria-label","Hide "+j.company+" for 7 days");
+  meta.append(" · ",mute);
   left.append(via,title,meta);
   const info=document.createElement("p");info.className="metaLine";
   const signals=fits(j).signals;
@@ -1207,7 +1237,7 @@ function actionsFor(j){
     button("Contact",()=>editRecord(j))];
   if(!key || !isTracked(j)){
     const isPost=j.source==="LinkedIn posts", openOnly=isPost||!!j.story;
-    const apply=anchor(openOnly?"Open post ↗":"Apply ↗",validUrl(j.applyUrl)||j.url);
+    const apply=anchor(openOnly?"Open post ↗":j.source==="jobright"?"View on Jobright ↗":"Apply ↗",validUrl(j.applyUrl)||j.url);
     apply.className="apply";
     if(!openOnly)apply.onclick=()=>setTimeout(()=>ask(j),350);
     actions.push(button("Prepare",()=>prepare(j)),apply);
@@ -1219,9 +1249,10 @@ function asLead(j){
 }
 let fullPreview=false;
 $("togglePreview").onclick=()=>{fullPreview=!fullPreview;renderLeadSummary(Date.now()/1000);};
-function renderLeadSummary(now){
+function renderLeadSummary(now,excluded=hiddenCompanies(now)){
   const seen=new Set(), leads=[];
   for(const j of linkPool(now)){
+    if(excluded.has(companyKey(j.company||"")))continue;
     if(j.source!=="Indeed"&&!inHours(j,now,$("queueDay").checked?24:8))continue;
     if(!isFresh(j,now)||!validUrl(j.url)||seen.has(j.url)||isTracked(asLead(j))||
        !includesWords(j,$("keyword").value)||($("avoid").checked&&j.visaWarning))continue;
@@ -1258,11 +1289,12 @@ $("list").addEventListener("click", e => {
   syncMenu(); updateBtnLabel(); render();
 });
 
-["keyword","ycOnly","avoid","focus","source","spread","family","since","sort","score","over","usOnly","jobtype","live","h1bOnly","capOnly"].forEach(id =>
+["keyword","ycOnly","avoid","focus","source","spread","family","since","sort","score","over","usOnly","jobtype","live","h1bOnly","capOnly","expandedOnly","skipTracked"].forEach(id =>
   $(id).addEventListener("input", render));
 
 $("reset").addEventListener("click", () => {
   SELECTED.clear();
+  $("expandedOnly").checked=$("skipTracked").checked=false;
   $("keyword").value="";$("ycOnly").checked=false;
   $("family").value = "all"; $("since").value = "0";
   $("avoid").checked=false; $("focus").checked=false; $("source").value=""; $("spread").value="one"; $("sort").value = startupPage?"priority":"live"; $("score").value = 45; $("over").checked = false;
@@ -1285,7 +1317,7 @@ function syncMenu(){
   });
 }
 function buildMenu(){
-  const counts = {};
+  const counts = Object.create(null);
   DATA.jobs.forEach(j => { counts[j.company] = (counts[j.company] || 0) + 1; });
   const esc = t => String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   $("menuList").innerHTML = DATA.companies.map(c =>
@@ -1403,9 +1435,13 @@ $("addCoBtn").addEventListener("click", () => openWf("add-company.yml"));
 
 const localMode = ["127.0.0.1","localhost"].includes(location.hostname);
 const srcNames = {hackernews:"YC via Hacker News",greenhouse:"Greenhouse",lever:"Lever",ashby:"Ashby",smartrecruiters:"SmartRecruiters",
-  jobicy:"Jobicy",himalayas:"Himalayas",recruitee:"Recruitee",workable:"Workable"};
+  jobicy:"Jobicy",himalayas:"Himalayas",recruitee:"Recruitee",workable:"Workable",jobright:"Jobright · new grad"};
 function searches(){
   const role = $("topic").value;
+  if(localMode){
+    $("openRoles").href="https://openroles.today/?country=US&since=24h&sort=posted_at:desc&q="+encodeURIComponent(role);
+    $("openRoles").textContent="OpenRoles US · "+role+" · 24h ↗";
+  }
   $("posts").href="https://www.linkedin.com/search/results/content/?keywords="+
     encodeURIComponent('"'+role+'" AND ("hiring" OR "join my team" OR "open role")')+
     "&datePosted=%22past-24h%22&sortBy=%22date_posted%22";
@@ -1422,7 +1458,42 @@ if(localMode){
   for(const b of ["sweepBtn","sponsorBtn","addCoBtn"]) $(b).style.display="none";
 }
 function companyKey(v){
-  return v.toLowerCase().replace(/[.,]/g,"").replace(/\s+(incorporated|inc|llc|ltd|corp|corporation)$/,"").replace(/\s+/g," ").trim();
+  return v.toLowerCase().trim().replace(/[.,]/g,"").replace(/\s+/g," ")
+    .replace(/\s+(incorporated|inc|llc|ltd|corp|corporation)$/,"")
+    .replace(/\s+(university recruitment|university recruiting|job board)$/,"").trim();
+}
+const MUTED="jobwatch.hiddenCompanies.v1";
+function readHidden(now){
+  try{
+    const stored=JSON.parse(localStorage.getItem(MUTED)||"[]");
+    const active=stored.filter(r=>typeof r?.company==="string"&&r.until>now&&r.until<=now+7*86400);
+    if(active.length!==stored.length)localStorage.setItem(MUTED,JSON.stringify(active));
+    return active;
+  }catch{return [];}
+}
+function setHidden(company,hide){
+  const now=Date.now()/1000, rows=readHidden(now).filter(r=>companyKey(r.company)!==companyKey(company));
+  if(hide)rows.push({company,until:now+7*86400});
+  try{localStorage.setItem(MUTED,JSON.stringify(rows));}
+  catch{toast("Could not save this setting in your browser.");return;}
+  render();
+  if(hide)toast(company+" hidden for 7 days. Restore above the list.");
+}
+function hiddenCompanies(now){
+  const hidden=readHidden(now), list=$("mutedList");
+  list.replaceChildren();
+  if(hidden.length){
+    const label=document.createElement("span");label.textContent="Hidden on this browser";list.append(label);
+    for(const r of hidden){
+      const undo=button("Restore "+r.company,()=>setHidden(r.company,false));
+      undo.title="Hidden until "+new Date(r.until*1000).toLocaleString();list.append(undo);
+    }
+  }
+  const keys=new Set(hidden.map(r=>companyKey(r.company)));
+  if($("skipTracked").checked)for(const r of Object.values(APPLIED)){
+    if(typeof r.company==="string"&&r.company.trim())keys.add(companyKey(r.company));
+  }
+  return keys;
 }
 function isFresh(j,now){
   const start=Math.min(j.found,j.posted || j.found);
@@ -1465,6 +1536,7 @@ function showSources(extra){
   }
   if(!lines.length)lines.push("Waiting for the first discovery run.");
   else lines.unshift("Discovery feeds before filters · last attempt "+ago(extra.generated));
+  if(summary.jobright)lines.push("Jobright lists dates only. Choose Last 48h for these new-grad jobs.");
   if(errors.length)$("status").textContent+=" · "+errors.length+" source issues";
   $("health").textContent=lines.concat(errors).join("\n");
 }
@@ -1662,6 +1734,9 @@ async function refresh(){
 }
 $(leadPage?"leadsTab":startupPage?"startupsTab":"jobsTab").setAttribute("aria-current","page");
 $("startupHub").hidden=!startupPage;
+$("careerSites").hidden=!homePage;
+$("linkBox").hidden=leadPage;
+$("expandedOnly").parentElement.hidden=!homePage;
 $("miniLeads").hidden=!homePage||!localMode;
 $("sweepAll").hidden=$("leadsProgress").hidden=!homePage||!localMode;
 $("ycOnly").parentElement.hidden=!startupPage;

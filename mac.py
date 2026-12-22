@@ -63,7 +63,7 @@ def notify(scope, result):
     else:
         hits = [r for r in result["jobs"] if r["found"] == result["generated"]
                 and r["us"] and not r["intern"] and not r["over"] and not r.get("visaWarning")
-                and r.get("skills") and 0 <= now - r["posted"] < 28800]
+                and not r.get("postedDay") and r.get("skills") and 0 <= now - r["posted"] < 28800]
         text = f"{len(hits)} new employer matches under 8 hours. Review your shortlist."
     if hits:
         try:
@@ -311,6 +311,7 @@ def install():
     for name in ("mac.py", "cloud_setup.py", "cloud_runner.py", "companies.txt", "config.toml", "data/boards.json", "data/startups.json", "docs/index.html",
                  "jobwatch/__init__.py", "jobwatch/geo.py", "jobwatch/match.py", "jobwatch/roles.py",
                  "jobwatch/assistant.py", "jobwatch/budget.py", "docs/workflow.js", "docs/workflow.css",
+                 "data/expanded.json", "data/open-jobs-data-LICENSE.txt", "jobwatch/jobright.py",
                  "jobwatch/discovery.py", "jobwatch/startups.py", "jobwatch/leads.py", "sponsors.json"):
         src, dest = ROOT / name, APP / name
         if src.is_file() and src != dest:

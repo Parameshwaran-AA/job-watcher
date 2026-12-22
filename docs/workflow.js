@@ -110,7 +110,7 @@ function ageLabel(j){
     j.timeSource==="activity"?"Link estimate · ":"Index estimate · ")+ago(j.posted);
 }
 function inHours(j,now,n){
-  return !!j.posted && now>=j.posted && now-j.posted<n*HOUR;
+  return !j.postedDay && !!j.posted && now>=j.posted && now-j.posted<n*HOUR;
 }
 function bucket(j,now){
   return !j.posted?"unknown":inHours(j,now,8)?"recent":inHours(j,now,24)?"day":"earlier";
@@ -225,10 +225,11 @@ function resumeFor(j){
   return /full.?stack|frontend/i.test(role)?"Full stack":"Backend";
 }
 let allPicks=false;
-function renderPicks(boards, now){
+function renderPicks(boards, now, excluded=new Set()){
   if(!homePage)return;
   const hours=$("queueDay").checked?24:8;
   const leads=localMode?linkPool(now).filter(j=>j.matched&&inHours(j,now,hours)
+    &&!excluded.has(companyKey(j.company||""))
     &&includesWords(j,$("keyword").value)&&!isTracked(asLead(j))&&!j.over).map(asLead):[];
   const pool=[...boards.filter(j=>inHours(j,now,hours)),...leads]
     .filter(j=>!j.visaWarning&&!isIntern(j)&&j.us!==false);
@@ -388,6 +389,7 @@ function prepare(j){
   $("prepare").showModal();$("prepare").scrollTop=0;
 }
 function ageLabelForForm(j){
+  if(j.postedDay)return "Listed "+j.postedDay+" · time unknown";
   return j.timeSource?ageLabel(j):j.posted?"Posted "+ago(j.posted):"";
 }
 function personalQuestion(q){

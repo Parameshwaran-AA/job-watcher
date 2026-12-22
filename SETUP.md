@@ -34,6 +34,8 @@ python3 mac.py install
 
 ### Update an existing installation
 
+Already using private cloud collection? Follow [Update an existing private collector](CLOUD.md#update-an-existing-private-collector) to update both the schedule's code and the dashboard. The Mac installer alone updates only this computer.
+
 For the first switch, export your existing application CSV as a backup, then use Terminal in the Git clone. The explicit fetch also works if the clone originally tracked only an older branch. The installed copy in Application Support is a separate folder. If you cloned elsewhere, replace the first path with your clone's location.
 
 ```bash
@@ -68,7 +70,7 @@ Open the [Mac dashboard](http://127.0.0.1:8765/). On **All jobs**, choose the ro
 | Page or selection | What happens | Estimated Tavily credits |
 | --- | --- | --- |
 | All jobs → Sweep all | Starts the shared board scan and one public search each for LinkedIn posts, LinkedIn jobs and Indeed. A configured key is required. | 3 |
-| All jobs → Boards only, or Startups → Sweep now | Checks startup and other configured employer boards, Hacker News job ads and eligible remote feeds. Jobicy and Himalayas reuse recent results for an hour. | 0 |
+| All jobs → Boards only, or Startups → Sweep now | Checks direct employer boards, two public Jobright lists, Hacker News job ads and eligible remote feeds. Jobright, Jobicy and Himalayas reuse recent results for an hour. | 0 |
 | LinkedIn & Indeed → LinkedIn posts | Searches for public hiring posts for the selected role. This is the default. | 1 |
 | LinkedIn jobs or Indeed | Searches for job postings from one source. | 1 |
 | All three sources | Runs one search for each source for the same role. | 3 |
@@ -113,6 +115,18 @@ Select **Mac alerts** for optional local notifications during automatic scans. N
 **Apply first** shows three recommendations by default. Use **All** for the remaining shortlist. The ranking considers role and skill signals, experience, time and contact evidence. Flagged restrictions, known non-US jobs and internships are left out of this shortlist. Use the full lists to review them. Unknown sponsorship stays visible. The board filters apply to employers. Keyword and time settings also affect indexed leads. The preview beneath the shortlist uses the selected LinkedIn time window and up to 48 hours for Indeed.
 
 The number at the top counts employer listings. The link preview underneath has its own count because some public links are hiring posts, duplicates or undated leads. The preview expands after a combined sweep and initially shows up to three links, preferring one per source. Click **Show all** to review the complete list on this screen, or use **LinkedIn & Indeed** for more filters. The keyword and visa warning filters also affect this preview.
+
+### Find more employers
+
+1. On a Pacific weekday open **All jobs → Boards only**. Allow several minutes for a complete pass. Check **Source checks** for errors. The Mac and private collector ship with 550 direct boards across Greenhouse, Ashby, Lever and SmartRecruiters, including 222 new ones. Only boards with qualifying roles appear in the listings.
+2. Keep **One per company** and **Last 48h** selected. Under **Employer listings**, check **Added sources only** to see matches from the added boards and Jobright. The count shows how many employers currently appear exclusively through these sources after your other filters. This does not measure who you have seen in the past.
+3. Select **Hide tracked companies** to skip employers with any tracker record, including saved jobs. Click **Hide company for 7 days** beside a specific employer to skip its other jobs too. Use **Restore** above the list to undo it. Clearing filters leaves the seven-day choices intact. Names and expiry times stay in this browser. These controls affect employer listings, startup results and known companies in the All jobs shortlist and preview. The tracker and dedicated LinkedIn & Indeed tab stay available.
+4. Select **All sources → Jobright · new grad** to isolate Jobright links when present. The Mac and private collector check Jobright's public GitHub lists for [software](https://github.com/jobright-ai/2026-Software-Engineer-New-Grad) and [data](https://github.com/jobright-ai/2026-Data-Analysis-New-Grad). These are subsets. Check graduation requirements and the employer's application page. No signed-in account, paid search or API key is used to read these lists. A Jobright detail page may ask you to sign in when you open it.
+5. For experienced roles, use **Browse directly** for [CodeMind mid-level openings](https://github.com/codemind-hq/software-jobs-us/blob/main/jobs/mid-level.md), [Jobright](https://jobright.ai/), [HiringCafe](https://hiringcafe.com/) and [OpenRoles](https://openroles.today/). The OpenRoles link uses the selected role on the Mac and requests US jobs from the past day. Check the destination's filters. These links open on demand. Paste any employer URL into **Track a job from another site** to add it to the tracker.
+
+Jobright reports calendar dates. For expiry the collector counts 48 hours from 00:00 UTC on the listed date, so a listing may disappear early. It never treats that midnight as a verified posting time for alerts, **Apply first**, or the 6h and 24h live filters. A stale or unreadable list shows a source error and previously collected links still expire on time. If Jobright changes its annual repository names or table format, check the links in `jobwatch/jobright.py`. The public Pages collector excludes Jobright.
+
+The Greenhouse description budget stays at 75 new requests per pass. The collector checks one recent US role per board before taking a second from any board. The order of these lookups affects available details, not the number of eligible titles.
 
 ### Startups
 
@@ -181,7 +195,7 @@ python3 mac.py status
 2. During the weekday window open **Actions → job watch → Run workflow**, select main, leave tiers at **1 2 3** and run once. This uses your existing Telegram settings. New discovery boards are silent. Scheduled runs use Pacific time, hourly at minute 17 for tier 1, plus tier 2 at 8 am and 2 pm and tier 3 at 8 am. Discovery runs at 8, 11, 2 and 5, subject to GitHub delays.
 3. Wait for the green check, then open [Job Watch](https://parameshwaran-aa.github.io/job-watcher/). Check the timestamps. On this Pages domain the dashboard tries the latest raw public JSON on main, with the deployed copies as fallback. GitHub's built-in workflow token does not trigger a branch-based Pages rebuild for each generated commit. Do not publish local leads or credentials.
 4. Discovery includes the startup registry and Hacker News ads alongside the existing discovery boards. It reads Greenhouse, Ashby and Lever feeds and the first 100 SmartRecruiters postings per configured employer. The Mac also reads the original Greenhouse, Lever and Ashby boards plus up to 100 [Jobicy](https://jobicy.com/) and 80 [Himalayas](https://himalayas.app/) rows per pass. Check source names and direct links on each listing. Failed feeds retain unexpired rows. Coverage varies and does not represent every employer on those platforms.
-5. To add employers, use the existing watchlist workflow or add an entry to `data/boards.json` with provider, public board token and company name. Initial board identifiers were drawn in part from public posting URLs in [SimplifyJobs](https://github.com/SimplifyJobs/New-Grad-Positions), then checked directly with employer feeds. No third-party listings repository is required at runtime.
+5. To add employers, use the existing watchlist workflow or add an entry to `data/boards.json` with provider, public board token and company name. Initial board identifiers were drawn in part from public posting URLs in [SimplifyJobs](https://github.com/SimplifyJobs/New-Grad-Positions), then checked directly with employer feeds. The [added board directory](data/expanded.json) uses [Open Jobs Data](https://github.com/ConorsCode/open-jobs-data/tree/660a2f8e938e64c7c3e4c34f457c6ebdd2c584bf) under its [MIT license](data/open-jobs-data-LICENSE.txt). The selection used the December 22, 2026 successful nonempty board reports, excluded existing names and tokens, and corrected two display names. Job Watch queries those public boards directly on subsequent scans. Employers can move or close their boards.
 
 ## Account restrictions
 
