@@ -148,15 +148,71 @@ button.ref{font-family:var(--sans);background:none;cursor:pointer;line-height:1.
   .row{grid-template-columns:1fr auto}
   .num{display:none}
 }
+
+.wrap{max-width:1050px}
+.eyebrow{font:600 11px var(--mono);letter-spacing:.13em;color:var(--signal)}
+header{margin:8px 0 24px}
+h1{font-size:clamp(23px,4vw,34px);letter-spacing:-.04em;line-height:1.3;margin:9px 0}
+h2{font-size:17px;margin:0 auto 0 0}
+.leads{border:1px solid var(--rule);border-radius:12px;background:var(--panel);padding:16px 20px;margin-bottom:24px}
+.leads p,.note,.leads details{color:var(--muted);font-size:13px;margin:6px 0 12px}
+.leads details{margin:12px 0 0}
+.leads summary{cursor:pointer}
+.leads pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.7 var(--mono)}
+.direct,.view{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.direct a,.leads a,.via{color:var(--signal);font-weight:500;text-decoration:none;font-size:13px}
+.leads a:hover{text-decoration:underline}
+#links a{display:block;padding:7px 0;border-top:1px solid var(--rule)}
+#links{max-height:250px;overflow:auto;margin-bottom:8px}
+#links:empty{display:none}
+.row{padding:17px 0;align-items:center}
+.row>div:first-child{min-width:0;overflow-wrap:anywhere}
+.title{font-weight:600}
+.row .sub{line-height:1.85}
+.row .via{display:block;color:var(--muted);font:11px/1.6 var(--mono);margin-bottom:4px}
+.row .sc.unrated{font:12px var(--mono);color:var(--muted)}
+@media(max-width:760px){
+ .controls{position:static}
+ .wrap{padding:14px}
+ .bar{flex-wrap:wrap}
+ .right{flex-direction:column;gap:4px}
+ .view h2{width:100%}
+ .leads{padding:14px}
+ .direct{gap:10px}
+ .direct select{width:100%}
+}
 </style>
 </head>
 <body>
 <div class="wrap">
 
 <header>
-  <h1>Job watch</h1>
+  <div class="eyebrow">JOB WATCH &nbsp; / &nbsp; LAST 48 HOURS</div>
+  <h1 id="headline">Open roles</h1>
   <p class="status" id="status">Loading…</p>
 </header>
+<section class="leads">
+  <h2>Hiring posts &amp; job leads</h2>
+  <p id="leadStatus"></p>
+  <div id="links"></div>
+  <div class="direct">
+    <select aria-label="Search topic" id="topic"><option>Software engineer</option><option>Backend engineer</option><option>Machine learning engineer</option><option>Data engineer</option></select>
+    <a id="posts" target="_blank" rel="noreferrer">Search LinkedIn posts ↗</a>
+    <a id="linked" target="_blank" rel="noreferrer">LinkedIn jobs ↗</a>
+    <a id="indeed" target="_blank" rel="noreferrer">Indeed ↗</a>
+  </div>
+  <details><summary>Source checks</summary><pre id="health"></pre></details>
+</section>
+<div class="view">
+  <h2>Employer listings</h2>
+  <select id="spread" aria-label="Employer mix">
+    <option value="one">One per company</option>
+    <option value="mix">All · rotate employers</option>
+    <option value="all">All · strict sort</option>
+  </select>
+  <select id="source" aria-label="Job source"><option value="">All sources</option></select>
+</div>
+<p class="note">Your sort picks which role comes first. “Title” matches use role keywords and skip the score slider. US includes unclear locations. Check sponsorship on the listing.</p>
 
 <div class="controls">
   <div class="ctl">
@@ -184,7 +240,7 @@ button.ref{font-family:var(--sans);background:none;cursor:pointer;line-height:1.
   <div class="ctl">
     <label for="jobtype">Type</label>
     <select id="jobtype">
-      <option value="job">Full-time</option>
+      <option value="job">Non-intern</option>
       <option value="intern">Internships</option>
       <option value="all">Both</option>
     </select>
@@ -192,28 +248,21 @@ button.ref{font-family:var(--sans);background:none;cursor:pointer;line-height:1.
   <div class="ctl">
     <label for="live">Live</label>
     <select id="live">
-      <option value="0">Any age</option>
-      <option value="7">Under 7 days</option>
-      <option value="14">Under 14 days</option>
-      <option value="30">Under 30 days</option>
-      <option value="60">Under 60 days</option>
-    </select>
+      <option value="0">Last 48h</option><option value="24">Last 24h</option><option value="6">Last 6h</option></select>
   </div>
   <div class="ctl">
     <label for="since">Found</label>
     <select id="since">
       <option value="0">Any time</option>
       <option value="24">Last 24 hours</option>
-      <option value="72">Last 3 days</option>
-      <option value="168">Last 7 days</option>
     </select>
   </div>
   <div class="ctl">
     <label for="sort">Sort</label>
     <select id="sort">
-      <option value="found">Newest found</option>
+      <option value="found">Recently found</option>
       <option value="score">Best match</option>
-      <option value="live">Least competition</option>
+      <option value="live" selected>Newest posted</option>
       <option value="company">Company</option>
     </select>
   </div>
@@ -223,7 +272,7 @@ button.ref{font-family:var(--sans);background:none;cursor:pointer;line-height:1.
   </div>
   <label class="ctl chk" for="usOnly">
     <input type="checkbox" id="usOnly" checked>
-    <span>US only</span>
+    <span>US possible</span>
   </label>
   <label class="ctl chk" for="capOnly">
     <input type="checkbox" id="capOnly">
@@ -231,12 +280,14 @@ button.ref{font-family:var(--sans);background:none;cursor:pointer;line-height:1.
   </label>
   <label class="ctl chk" for="h1bOnly">
     <input type="checkbox" id="h1bOnly">
-    <span>Sponsors H-1B</span>
+    <span>H-1B history</span>
   </label>
   <label class="ctl chk" for="over">
     <input type="checkbox" id="over">
     <span>Include 8+ yr roles</span>
   </label>
+  <label class="ctl chk"><input type="checkbox" id="focus"><span>Core software, AI &amp; data</span></label>
+  <label class="ctl chk"><input type="checkbox" id="avoid"><span>Hide visa warnings</span></label>
   <button class="reset" id="reset">Clear</button>
 </div>
 
@@ -316,8 +367,8 @@ function saveApplied(){
 
 const ago = s => {
   const h = (Date.now()/1000 - s) / 3600;
-  if (h < 1) return "just now";
-  if (h < 24) return Math.round(h) + "h ago";
+  if (h < 1) return Math.max(0,Math.floor(h*60))+"m ago";
+  if (h < 48) return Math.floor(h) + "h ago";
   return Math.round(h/24) + "d ago";
 };
 const expText = j =>
@@ -346,14 +397,18 @@ function render(){
   const now = Date.now()/1000;
 
   let rows = DATA.jobs.filter(j => {
-    if (j.score < s.min) return false;
+    if (!isFresh(j,now)) return false;
+    if ($("source").value && j.source!==$("source").value) return false;
+    if ($("avoid").checked && j.visaWarning) return false;
+    if ($("focus").checked && !/backend|back.end|software|machine learning|data engineer|analytics engineer|mlops|ai engineer|applied scientist|platform engineer|full.?stack/i.test(j.title)) return false;
+    if (j.score != null && j.score < s.min) return false;
     if (j.over && !s.over) return false;
     if (s.us && j.us === false) return false;
     if (APPLIED[j.id]) return false;
     if (s.type === "job" && isIntern(j)) return false;
     if (s.type === "intern" && !isIntern(j)) return false;
-    if (s.live && j.liveDays > s.live) return false;
-    if (s.h1b && j.h1b === 0) return false;
+    if (s.live && now-(j.posted || j.found) >= s.live*3600) return false;
+    if (s.h1b && !(j.h1b > 0)) return false;
     if (s.cap && !j.capExempt) return false;
     if (s.fam !== "all" && j.family !== s.fam) return false;
     if (s.since && (now - j.found) > s.since * 3600) return false;
@@ -363,30 +418,24 @@ function render(){
 
   rows.sort((a,b) =>
     s.sort === "score"   ? b.score - a.score :
-    s.sort === "live"    ? a.liveDays - b.liveDays :
+    s.sort === "live"    ? (b.posted||b.found)-(a.posted||a.found) :
     s.sort === "company" ? a.company.localeCompare(b.company) || b.found - a.found :
                            b.found - a.found);
 
-  const hidden = DATA.jobs.filter(j => j.over).length;
-  const nonUs = DATA.jobs.filter(j => j.us === false).length;
-  $("count").textContent =
-    rows.length + " of " + DATA.jobs.length + " roles"
-    + (SELECTED.size ? " \u00b7 " + SELECTED.size + " compan" + (SELECTED.size === 1 ? "y" : "ies") : "")
-    + (!s.over && hidden ? " \u00b7 " + hidden + " hidden as 8+ yrs" : "")
-    + (s.us && nonUs ? " \u00b7 " + nonUs + " hidden as non-US" : "")
-    + (nApplied() ? " \u00b7 " + nApplied() + " hidden as applied" : "")
-    + (s.h1b ? " \u00b7 sponsors only" : "")
-    + (s.cap ? " \u00b7 cap-exempt only" : "");
-
+  const total = rows.length;
+  const n = new Set(rows.map(j => companyKey(j.company))).size;
+  rows = spread(rows,$("spread").value);
+  $("headline").textContent = total+" matching "+(total===1?"role":"roles")+" across "+n+" "+(n===1?"employer":"employers");
+  $("count").textContent = "Showing "+rows.length+" of "+total+" filtered roles · "+n+" distinct employers"
+    + ($("spread").value==="one" && total>n?" · Choose All to see every listing":"");
   if (!rows.length){
-    $("list").innerHTML = '<p class="empty">Nothing matches. Lower the match threshold, '
-      + 'widen the time range, or clear the company filter.</p>';
+    $("list").innerHTML = '<p class="empty">No matching listings in the last 48 hours. Clear filters or check Source checks above.</p>';
     return;
   }
 
   const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   $("list").innerHTML = rows.map(j => {
-    const fresh = (now - j.found) < 86400 ? '<span class="new">new</span>' : '';
+    const fresh = (now - (j.posted || j.found)) < 86400 ? '<span class="new">new</span>' : '';
     const over = j.over ? '<span class="over">asks 8+ yrs</span>' : '';
     const h1b = j.h1b === null || j.h1b === undefined ? ''
       : j.h1b > 0 ? '<span class="h1b yes" title="H-1B petitions approved for this employer, '
@@ -411,14 +460,18 @@ function render(){
       + '<button class="ref" data-letter="' + esc(j.id) + '"'
       + ' title="Copy a ready-to-paste prompt so Claude can draft a tailored note for this job">letter</button>';
     return '<div class="row">'
-      + '<div><a class="title" href="' + esc(j.url) + '" target="_blank" rel="noopener">'
+      + '<div><span class="via">' + esc(srcNames[j.source]||j.source) + ' · ' + (j.posted ? 'posted ' : 'first seen ') + ago(j.posted||j.found) + '</span><a class="title" href="' + esc(j.url) + '" target="_blank" rel="noopener">'
       + fresh + esc(j.title) + '</a>'
       + '<p class="sub"><button class="co" data-co="' + esc(j.company) + '">' + esc(j.company) + '</button>'
       + (j.location ? ' &middot; ' + esc(j.location) : '')
-      + ' &middot; ' + expText(j) + h1b + cap + ref + '</p></div>'
-      + '<div class="num">' + ago(j.found) + '<br>live ' + j.liveDays + 'd</div>'
-      + '<div class="right"><div><div class="sc">' + j.score + '</div>'
-      + '<div class="gauge"><i style="width:' + j.score + '%"></i></div></div>'
+      + ' &middot; ' + expText(j) + h1b + cap + ref + '</p>'
+      + (j.visaWarning ? '<strong style="color:var(--signal);font-size:13px">Check citizenship or sponsorship restriction</strong> ' : '')
+      + (j.skills?.length ? '<span class="via">'+j.skills.map(esc).join(' · ')+'</span>' : '')
+      + '</div>'
+      + '<div class="num">' + (j.family==="swe"?"Software":j.family==="ai"?"AI / ML":"Data") + '</div>'
+      + (j.score==null ? '<div class="right"><div class="sc unrated">Title</div>' :
+         '<div class="right"><div><div class="sc">' + j.score + '</div>'
+         + '<div class="gauge"><i style="width:' + j.score + '%"></i></div></div>')
       + '<a class="apply" href="' + esc(j.url) + '" target="_blank" rel="noopener" data-ask="'
       + esc(j.id) + '">Apply</a></div>'
       + '</div>';
@@ -433,13 +486,13 @@ $("list").addEventListener("click", e => {
   syncMenu(); updateBtnLabel(); render();
 });
 
-["family","since","sort","score","over","usOnly","jobtype","live","h1bOnly","capOnly"].forEach(id =>
+["avoid","focus","source","spread","family","since","sort","score","over","usOnly","jobtype","live","h1bOnly","capOnly"].forEach(id =>
   $(id).addEventListener("input", render));
 
 $("reset").addEventListener("click", () => {
   SELECTED.clear();
   $("family").value = "all"; $("since").value = "0";
-  $("sort").value = "found"; $("score").value = 45; $("over").checked = false;
+  $("avoid").checked=false; $("focus").checked=false; $("source").value=""; $("spread").value="one"; $("sort").value = "live"; $("score").value = 45; $("over").checked = false;
   $("usOnly").checked = true;
   $("jobtype").value = "job"; $("live").value = "0"; $("h1bOnly").checked = false; $("capOnly").checked = false;
   syncMenu(); updateBtnLabel(); render();
@@ -720,32 +773,134 @@ $("addCoBtn").addEventListener("click", () => openWf("add-company.yml"));
 
 saveApplied();
 
-fetch("jobs.json?t=" + Date.now())
-  .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-  .then(d => {
-    DATA = d;
-    CLOSED = Object.fromEntries((d.closed || []).map(c => [c.id, c]));
-    const fresh = d.jobs.filter(j => (Date.now()/1000 - j.found) < 86400).length;
-    $("status").innerHTML = "Swept <b>" + ago(d.generated) + "</b> &middot; <b>" + fresh
-      + "</b> new in 24h &middot; <b>" + d.jobs.length + "</b> roles across <b>"
-      + d.companies.length + "</b> companies";
-    const hrs = (Date.now()/1000 - d.generated) / 3600;
-    if (hrs >= 2){
-      $("stale").textContent = "last swept " + Math.round(hrs) + "h ago";
-      $("stale").hidden = false;
-      $("sweepBtn").classList.add("on");
-    }
-    buildMenu(); updateBtnLabel();
-    render();
-    if (!$("appliedPanel").hidden) renderApplied();
-  })
-  .catch(() => {
-    $("status").textContent = "No data yet";
-    $("list").innerHTML = '<p class="empty">Run <code>python watcher.py run</code> to fill this page. '
-      + 'The first sweep of each company records its jobs quietly without alerting, so run it twice '
-      + 'before expecting anything new. If you opened this file directly, serve the folder instead: '
-      + '<code>python -m http.server -d docs</code>.</p>';
-  });
+const localMode = ["127.0.0.1","localhost"].includes(location.hostname);
+const srcNames = {greenhouse:"Greenhouse",lever:"Lever",ashby:"Ashby",smartrecruiters:"SmartRecruiters",
+  jobicy:"Jobicy",himalayas:"Himalayas",recruitee:"Recruitee",workable:"Workable"};
+function searches(){
+  const role = $("topic").value;
+  $("posts").href="https://www.linkedin.com/search/results/content/?keywords="+
+    encodeURIComponent('"'+role+'" AND ("hiring" OR "join my team" OR "open role")')+
+    "&datePosted=%22past-24h%22&sortBy=%22date_posted%22";
+  $("linked").href="https://www.linkedin.com/jobs/search/?location=United%20States&f_TPR=r86400&sortBy=DD&keywords="+encodeURIComponent(role);
+  $("indeed").href="https://www.indeed.com/jobs?l=United+States&fromage=1&sort=date&q="+encodeURIComponent(role);
+}
+searches();
+$("topic").onchange=searches;
+if(localMode){
+  $("score").closest(".ctl").hidden=true;
+  $("score").closest(".ctl").style.display="none";
+  $("sort").querySelector('[value="score"]').remove();
+  document.querySelector(".note").textContent="Title matches use role keywords. US includes unclear locations. Check sponsorship and experience on the original listing.";
+  for(const b of ["sweepBtn","sponsorBtn","addCoBtn"]) $(b).style.display="none";
+}
+function companyKey(v){
+  return v.toLowerCase().replace(/[.,]/g,"").replace(/\s+(incorporated|inc|llc|ltd|corp|corporation)$/,"").replace(/\s+/g," ").trim();
+}
+function isFresh(j,now){
+  const start=Math.min(j.found,j.posted || j.found);
+  return start>0 && start<=now && now-start<172800 && (!j.posted || j.posted<=now)
+    && (!j.expires || j.expires>now) && /^https:\/\//i.test(j.url);
+}
+function combine(a,b,now){
+  const ids=new Set(), urls=new Set(), seen=new Set(), out=[];
+  for(const j of [...a,...b]){
+    if(!isFresh(j,now))continue;
+    const url=j.url.split("#")[0].replace(/[?&]utm_.*/,"");
+    const key=JSON.stringify([companyKey(j.company),j.title.toLowerCase().trim(),j.location.toLowerCase().trim()]);
+    if(ids.has(j.id)||urls.has(url)||seen.has(key))continue;
+    ids.add(j.id);urls.add(url);seen.add(key);
+    j.source=j.source||j.id.split(":")[0];
+    out.push(j);
+  }
+  return out;
+}
+function spread(rows,mode){
+  if(mode==="all")return rows;
+  const counts=new Map(), rounds=[];
+  for(const j of rows){
+    const key=companyKey(j.company), i=counts.get(key)||0;
+    (rounds[i] ||= []).push(j);
+    counts.set(key,i+1);
+  }
+  return mode==="one" ? rounds[0]||[] : rounds.flat();
+}
+function showSources(extra,web,now){
+  const lines=[], summary={}, errors=[];
+  for(const [k,v] of Object.entries(extra.stats||{})){
+    const kind=k.split(":")[0], g=summary[kind] ||= {ok:0,failed:0,hits:0,undated:0};
+    if(v.error){g.failed++;errors.push(k+" · "+v.error);continue;}
+    if(v.detailErrors)errors.push(k+" · "+v.detailErrors+" detail requests failed");
+    g.ok++;g.hits+=v.matches;g.undated+=v.undated;
+  }
+  for(const [key,g] of Object.entries(summary)){
+    lines.push((srcNames[key]||key)+" · "+g.ok+" read · "+g.failed+" failed · "+g.hits+" matches · "+g.undated+" undated");
+  }
+  if(!lines.length)lines.push("Waiting for the first discovery run.");
+  else lines.unshift("Discovery feeds before filters · last attempt "+ago(extra.generated));
+  const leads=(web.leads||[]).filter(j=>isFresh(j,now)).sort((a,b)=>b.posted-a.posted);
+  const total=leads.filter(j=>j.source==="LinkedIn posts").length;
+  $("leadStatus").textContent = web.generated ?
+    total+" LinkedIn posts · "+(leads.length-total)+" job links · Index checked "+ago(web.generated)+". Dates are estimates. Verify the role and location." :
+    localMode ? "Public index is off or awaiting a first check. Use the Mac setup to enable it. These links open manual searches." :
+    "Private index results stay on your Mac. Open a search below to check each platform directly.";
+  if(web.generated && Object.values(web.stats).some(g=>g.error))$("leadStatus").textContent+=" Search failed for at least one query. See Source checks.";
+  $("links").replaceChildren();
+  for(const j of leads){
+    const a=document.createElement("a");
+    a.href=j.url;a.target="_blank";a.rel="noreferrer";
+    a.textContent=j.source+" · "+j.title+" · "+ago(j.posted)+" ↗";
+    $("links").append(a);
+  }
+  for(const [key,status] of Object.entries(web.stats||{})){
+    lines.push(key+" · "+Object.entries(status).map(([k,v])=>k+" "+v).join(" · "));
+  }
+  if(errors.length)$("status").textContent+=" · "+errors.length+" source issues";
+  $("health").textContent=lines.concat(errors).join("\n");
+}
+async function jsonFile(name){
+  const paths=[name+".json"];
+  if(location.hostname==="parameshwaran-aa.github.io")
+    paths.unshift("https://raw.githubusercontent.com/Parameshwaran-AA/job-watcher/main/docs/"+name+".json");
+  for(const path of paths){
+    try{
+      const response=await fetch(path+"?t="+Math.floor(Date.now()/60000),{cache:"no-store",signal:AbortSignal.timeout(12000)});
+      if(response.ok)return await response.json();
+    }catch(e){}
+  }
+  return {};
+}
+async function refresh(){
+  const [base,extra,web]=await Promise.all([jsonFile("jobs"),jsonFile("discovery"),localMode?jsonFile("leads"):{}]);
+  const now=Date.now()/1000;
+  const jobs=combine(base.jobs||[],extra.jobs||[],now);
+  const generated=Math.max(base.generated||0,extra.generated||0);
+  DATA={jobs,companies:[...new Set(jobs.map(j=>j.company))].sort(),generated};
+  CLOSED=Object.fromEntries((base.closed||[]).map(c=>[c.id,c]));
+  $("status").textContent=generated?"Weekdays 8 am–8 pm Pacific · "+(localMode?"Local scan ":"Watchlist ")+
+    (localMode?ago(generated):base.generated?ago(base.generated):"waiting") + (localMode?" · 3-hour checks":" · Discovery "+(extra.generated?ago(extra.generated):"waiting")):
+    "No scan yet. Collection runs Monday–Friday, 8 am–8 pm Pacific.";
+  $("stale").hidden=!generated || now-generated<14400;
+  $("stale").textContent="Last scan over 4h ago";
+  $("h1bOnly").closest("label").style.display=jobs.some(j=>j.h1b!=null)?"":"none";
+  $("capOnly").closest("label").style.display=jobs.some(j=>j.capExempt)?"":"none";
+  $("avoid").closest("label").style.display=jobs.some(j=>j.visaWarning)?"":"none";
+  if(!jobs.some(j=>j.h1b!=null))$("h1bOnly").checked=false;
+  if(!jobs.some(j=>j.capExempt))$("capOnly").checked=false;
+  if(!jobs.some(j=>j.visaWarning))$("avoid").checked=false;
+  const current=$("source").value;
+  $("source").replaceChildren(new Option("All sources",""));
+  for(const key of [...new Set(jobs.map(j=>j.source))].sort()){
+    $("source").add(new Option(srcNames[key]||key,key));
+  }
+  $("source").value=current;
+  if($("source").selectedIndex<0)$("source").selectedIndex=0;
+  showSources(extra,web,now);
+  buildMenu();syncMenu();updateBtnLabel();render();
+  if(!$("appliedPanel").hidden)renderApplied();
+}
+refresh();
+setInterval(refresh,localMode?60000:300000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh();});
 </script>
 </body>
 </html>
