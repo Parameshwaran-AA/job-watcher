@@ -93,3 +93,18 @@ Listings expire from active views at 48 hours. An older artifact can contain an 
 - **Pause** — Open the private repository's **Actions → Private collection → … → Disable workflow**. This stops future cloud runs. Cancel any in progress separately. Use **Enable workflow** there to resume.
 - **Return to local scheduling** — Disable the private workflow first. In your updated checkout run `python3 mac.py local` and type **LOCAL**. To return to cloud mode later, rerun the setup script and re-enable the workflow.
 - **Disconnect** — Disable the workflow, delete the private repository's **TAVILY_API_KEY** under **Settings → Secrets and variables → Actions**, then revoke that key at Tavily. Delete the dedicated Job Watch tokens in GitHub and the item `local.jobwatcher.github.sync` in Keychain Access. The Mac's forget and uninstall commands alone do not remove cloud resources.
+
+## Diagnose a stale dashboard
+
+**Private scan** shows when GitHub collected the data. **Mac sync** shows when the Mac last reached the private results. A recent sync can still report an old scan. The Mac polls every 15 minutes on weekdays while awake. It retries in about one minute if an active sweep prevented saving the result. The private schedule targets 8:23 am, 11:23 am, 2:23 pm and 5:23 pm Pacific on weekdays. Overnight and weekend gaps are normal.
+
+Update the public checkout using step 2 above, then run these commands. This update preserves your existing private setup. It does not publish to the private repository or request a new setup token.
+
+```bash
+python3 mac.py install &&
+python3 mac.py diagnose
+```
+
+The diagnostic checks the existing read-only Actions connection and compares the newest approved snapshot with your local copy. It spends no Tavily credits. If it reports a pending upload, keep your Mac awake for one sync interval and reload the dashboard. If it reports a failed or skipped run, open [Private runs](https://github.com/Parameshwaran-AA/job-watch-private/actions) and inspect the first failed step or the skip reason. A green run can skip collection if the time window or duplicate guard blocks it. Check for a new jobwatch-snapshot artifact. A different private commit requires checking the installation on the Mac that manages the private collector. Keep the version guard in place.
+
+If a scheduled snapshot is at least 45 minutes late and the local board results are at least three hours old, an awake Mac can collect employer boards automatically during weekday collection hours. It waits for the first scheduled run each day and respects recent manual scans. The backup contacts public feeds from your Mac and leaves Tavily searches to GitHub. Select **Boards only** for an immediate free board refresh on weekdays. **Sweep all** also searches the index and uses credits. Neither button repairs GitHub Actions.

@@ -58,6 +58,13 @@ function updateTools(data){
     const s=data.sync||{};
     $("cloudInfo").textContent=(s.error?"Sync failed · check Actions and the sync token":s.snapshot?"Private scan "+ago(s.snapshot):
       "Waiting for first private scan")+(s.search?" · Tavily "+s.search.toLowerCase():"");
+    if(s.nextRun){
+      const next=new Date(s.nextRun*1000).toLocaleString([], {weekday:"short",hour:"numeric",minute:"2-digit"});
+      $("cloudInfo").textContent+=" · Mac sync "+(s.checked?ago(s.checked):"pending")+" · Next scheduled "+next;
+      if(s.syncLate)$("cloudInfo").textContent+=" · Waiting for Mac sync";
+      if(s.late)$("cloudInfo").textContent+=" · Private result overdue. Free board backup while awake during collection hours.";
+      if(s.run)$("cloudInfo").textContent+=" · "+s.run;
+    }
     $("cloudInfo").title=s.checked?"Last successful check "+new Date(s.checked*1000).toLocaleString()+
       " · "+(s.bytes/1e6).toFixed(2)+" MB across "+s.artifacts+" active artifacts":"Checks every 15 minutes on weekdays while awake.";
   }

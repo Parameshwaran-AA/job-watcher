@@ -10,7 +10,9 @@
 - **[H-1B history](SETUP.md#h-1b-history)** filters employer listings by past approvals. Verify sponsorship for each role.
 - **Startups** includes 130 permanent boards and a YC filter. **Tracker** holds application references, contacts, reminders, time logs and results by source in the current browser.
 - **[Credit controls](SETUP.md#how-the-monthly-credit-limit-works)** stop Mac searches at 900 used or reserved, subject to lower provider limits. **Pause automatic Tavily** leaves manual searches and free boards available.
-- **[Prepare](SETUP.md#application-help)** supports manual answers, an optional ChatGPT Project prompt or local Ollama drafts, and reviewed text autofill on permitted employer forms. AI starts off. There is no private candidate profile. Users handle verification, submission and messages themselves.
+- **[Prepare](SETUP.md#application-help)** supports manual answers, an optional ChatGPT Project prompt or local Ollama drafts, and reviewed text autofill on permitted employer forms. AI starts off. You handle the Prepare flow and messages yourself.
+- **[Optional Mac auto-apply](AUTO_APPLY.md)** is off by default. It requires local setup for permitted, compatible single-page Lever forms. It caps automated attempts at five per Pacific weekday.
+- **[Check cloud sweeps](CLOUD.md#diagnose-a-stale-dashboard)** with `python3 mac.py diagnose`. A late cloud result can trigger a free board scan on an awake Mac.
 
 ## Original GitHub watchlist
 

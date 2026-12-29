@@ -18,6 +18,8 @@ The **GitHub Pages edition** keeps your existing scored watchlist and Telegram s
 | Get a quick shortlist | **All jobs → Apply first** combines sources, with one opening per known employer. |
 | Draft answers or fill fields | **Prepare** on an opening. See [Application help](#application-help) for setup. AI is optional. |
 | Find a person or follow up | **Contact** on an opening or **Tracker → Edit & contact**. You send any message. |
+| Check a stale private scan | [Cloud diagnostics](CLOUD.md#diagnose-a-stale-dashboard) and automatic free Mac board backup. |
+| Set up optional unattended submission | [Mac auto-apply](AUTO_APPLY.md) for approved, compatible Lever forms. Starts paused. |
 | Measure progress | **Tracker → Total minutes today** and **Results by source**. |
 
 ## 1. Install the Mac edition

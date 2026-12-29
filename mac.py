@@ -1,4 +1,5 @@
-"""Install the local, private edition on macOS. No pip, sudo or browser access."""
+"""Install the local Mac dashboard. Optional browser tools have separate setup."""
+from datetime import datetime, timedelta
 import getpass
 import json
 import os
@@ -16,8 +17,8 @@ from urllib.parse import urlsplit
 if sys.version_info < (3, 11):
     raise SystemExit("Install Python 3.11 or later from python.org, then reopen Terminal.")
 
-from jobwatch import assistant, budget
-from jobwatch.discovery import collect, in_window, read_json, save
+from jobwatch import assistant, budget, applications
+from jobwatch.discovery import PT, collect, in_window, read_json, save
 from jobwatch.leads import INTERVAL, MANUAL_TOPICS, SOURCES, lookup, resolve, review_link
 
 ROOT = Path(__file__).resolve().parent
@@ -74,6 +75,34 @@ def notify(scope, result):
             pass
 
 
+def schedule(now):
+    """Ignore nights and weekends. Allow 45 minutes for launch, upload and sync."""
+    local = datetime.fromtimestamp(now, PT)
+    times = [(local + timedelta(days=day)).replace(hour=h, minute=23, second=0, microsecond=0)
+             for day in range(-4, 5) for h in (8, 11, 14, 17)]
+    stamps = [int(t.timestamp()) for t in times if t.weekday()<5]
+    return max(t for t in stamps if t <= now-2700), min(t for t in stamps if t > now)
+
+
+def cloud_health(sync, now):
+    due, upcoming = schedule(now)
+    return dict(sync, nextRun=upcoming, late=sync.get("snapshot",0)<due,
+                syncLate=in_window(now, manual=True) and now-sync.get("checked",0)>1200)
+
+
+def fallback_due(now):
+    if not in_window(now):
+        return False
+    due, _ = schedule(now)
+    # Allow today's first run time to deliver before starting any fallback.
+    if datetime.fromtimestamp(due,PT).date() != datetime.fromtimestamp(now,PT).date():
+        return False
+    sync = read_json(DATA/"sync.json", {})
+    if sync.get("snapshot",0)>=due:
+        return False
+    return read_json(DATA/"discovery.json",{}).get("generated",0)<due
+
+
 def snapshot():
     with LOCK:
         cloud = cloud_enabled()
@@ -85,7 +114,7 @@ def snapshot():
         if (remote.get("month") == budget.month(time.time())
                 and remote.get("checked", 0) > local.get("checked", 0) and not local.get("error")):
             report = remote
-        return dict(cloud=cloud, sync=sync, weekday=in_window(time.time(), manual=True), key=KEY.is_file(),
+        return dict(cloud=cloud, sync=cloud_health(sync,time.time()) if cloud else {}, weekday=in_window(time.time(), manual=True), key=KEY.is_file(),
                     settings=prefs(), budget=report,
                     **{scope: dict(state) for scope, state in STATES.items()})
 
@@ -110,7 +139,7 @@ def run_sweep(scope, manual, source, topic):
                 message = f"{ok}/{len(stats)} feeds available · {len(result['jobs'])} roles before filters."
                 if ok < len(stats):
                     message += " See Source checks."
-        if result and not manual:
+        if result and not manual and not cloud_enabled():
             notify(scope, result)
     except budget.Paused as paused:
         message = str(paused)
@@ -134,7 +163,8 @@ def start_sweep(scope, *, manual=False, source="", topic=""):
             return 409, "A sweep is already running."
         if not in_window(now, manual=manual):
             return 403, "Sweeps run Monday through Friday, Pacific time."
-        if not manual and cloud_enabled():
+        fallback = not manual and cloud_enabled()
+        if fallback and (scope != "jobs" or not fallback_due(now)):
             return 204, ""
         if scope == "leads" and not KEY.is_file():
             return 409, "Set up your Tavily key with python3 mac.py key."
@@ -149,7 +179,7 @@ def start_sweep(scope, *, manual=False, source="", topic=""):
             if now-last < INTERVAL or now-state.get("attempt", 0) < (INTERVAL if scope == "leads" else 600):
                 return 204, ""
             state["attempt"] = now
-        label = ("Manual" if manual else "Scheduled") + " sweep"
+        label = "Free Mac board backup" if fallback else ("Manual" if manual else "Scheduled") + " sweep"
         if manual and scope == "leads":
             label += " · " + (source or "All sources") + " · " + topic
         state.update(busy=True, label=label, message="Checking sources…")
@@ -173,17 +203,27 @@ class Dashboard(BaseHTTPRequestHandler):
         if (not self.valid_host() or self.headers.get("Origin") != "http://" + self.headers["Host"]
                 or self.headers.get("X-Job-Watch") != "1"):
             return self.send_error(403)
-        if self.path not in ("/api/sweep", "/api/review", "/api/settings", "/api/draft"):
+        if self.path not in ("/api/sweep", "/api/review", "/api/settings", "/api/draft", "/api/applications"):
             return self.send_error(404)
         if self.headers.get_content_type() != "application/json":
             return self.send_error(415)
         try:
             length = int(self.headers.get("Content-Length", "0"))
-            if not 1 <= length <= (32768 if self.path in ("/api/review", "/api/draft") else 1024):
+            if not 1 <= length <= (32768 if self.path in ("/api/review", "/api/draft", "/api/applications") else 1024):
                 return self.send_error(413)
             data = json.loads(self.rfile.read(length))
             if not isinstance(data, dict):
                 raise ValueError()
+            if self.path == "/api/applications":
+                if not (applications.PRIVATE/"rules.toml").exists():
+                    return self.reply(200, {"installed": False})
+                if data == {"pause": True}:
+                    applications.pause()
+                elif set(data) == {"tracked"}:
+                    applications.sync(data["tracked"])
+                elif data:
+                    raise ValueError()
+                return self.reply(200, applications.summary(time.time()))
             if self.path == "/api/settings":
                 if not data or set(data) - set(PREFERENCES) or not all(type(v) is bool for v in data.values()):
                     raise ValueError()
@@ -271,7 +311,8 @@ def monitor():
             next_sync = time.time()+900
             try:
                 import cloud_setup
-                cloud_setup.sync()
+                if cloud_setup.sync() is False:
+                    next_sync = time.time()+60
             except Exception:
                 print("Private sync unavailable. Check Actions and run python3 cloud_setup.py renew if the sync token expired.", flush=True)
                 try:
@@ -286,11 +327,25 @@ def monitor():
                     if (not STATES[scope]["busy"] and path.exists()
                             and time.time() - path.stat().st_mtime >= 172800):
                         path.unlink(missing_ok=True)
-                if not cloud:
+                if not cloud or scope=="jobs":
                     start_sweep(scope)
             except Exception:
                 traceback.print_exc()
         time.sleep(60)
+
+
+def application_monitor():
+    # Separate from collection. This runs only in the installed Mac dashboard.
+    while True:
+        if (applications.PRIVATE/"enabled").exists() and in_window(time.time()):
+            try:
+                subprocess.run([applications.PYTHON, APP/"applications.py", "tick"], timeout=120,
+                               stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                               stderr=subprocess.DEVNULL, check=True)
+            except (OSError, subprocess.SubprocessError):
+                applications.pause()
+                print("Applications paused. Check setup and run the local demo.", flush=True)
+        time.sleep(300)
 
 
 def launch_config():
@@ -308,7 +363,9 @@ def install():
     APP.mkdir(mode=0o700, exist_ok=True, parents=True)
     PLIST.parent.mkdir(parents=True, exist_ok=True)
     stop()
-    for name in ("mac.py", "cloud_setup.py", "cloud_runner.py", "companies.txt", "config.toml", "data/boards.json", "data/startups.json", "docs/index.html",
+    applications.pause()
+    for name in ("applications.py", "jobwatch/applications.py", "jobwatch/lever_form.py",
+                 "jobwatch/practice.py", "mac.py", "cloud_setup.py", "cloud_runner.py", "companies.txt", "config.toml", "data/boards.json", "data/startups.json", "docs/index.html",
                  "jobwatch/__init__.py", "jobwatch/geo.py", "jobwatch/match.py", "jobwatch/roles.py",
                  "jobwatch/assistant.py", "jobwatch/budget.py", "docs/workflow.js", "docs/workflow.css",
                  "data/workday.json", "data/history.json", "data/openroles-LICENSE.txt", "data/SOURCES.md",
@@ -331,6 +388,7 @@ def main():
     if cmd == "serve":
         server = ThreadingHTTPServer(("127.0.0.1", PORT), Dashboard)
         threading.Thread(target=monitor, daemon=True).start()
+        threading.Thread(target=application_monitor, daemon=True).start()
         server.serve_forever()
     elif sys.platform != "darwin":
         raise SystemExit("Installation requires macOS.")
@@ -360,6 +418,7 @@ def main():
         if cloud_enabled():
             print("This removes the Mac key only. Disable Private collection and delete TAVILY_API_KEY in your private repository.")
         if cmd == "uninstall":
+            applications.pause()
             stop()
             PLIST.unlink(missing_ok=True)
         KEY.unlink(missing_ok=True)
@@ -373,6 +432,12 @@ def main():
         if input("Disable Private collection in GitHub Actions first. Type LOCAL to resume local scheduling: ") == "LOCAL":
             (DATA/"cloud.json").unlink(missing_ok=True)
             install()
+    elif cmd == "diagnose":
+        if not cloud_enabled():
+            print("Local collection. No private schedule configured.")
+            return
+        import cloud_setup
+        cloud_setup.diagnose()
     elif cmd == "status":
         print("Dashboard", URL, "· API key", "configured" if KEY.exists() else "off")
         state = snapshot()
@@ -384,6 +449,11 @@ def main():
             print("Cloud sync:", "unavailable · check Actions and the Job Watch sync token" if sync.get("error") else
                   time.ctime(sync["checked"]) if sync.get("checked") else "waiting for first check")
             print("Last private scan:", time.ctime(sync["snapshot"]) if sync.get("snapshot") else "no snapshot yet")
+            print("Next scheduled GitHub run", time.ctime(sync["nextRun"]))
+            if sync.get("late"):
+                print("Private scan overdue. Free Mac board backup available during weekday hours.")
+            if sync.get("run"):
+                print("Latest private workflow", sync["run"])
             if sync.get("search"):
                 print("Cloud Tavily:", sync["search"])
             if "bytes" in sync:
@@ -402,7 +472,7 @@ def main():
         if LOG.exists():
             print(LOG.read_text()[-1500:])
     else:
-        raise SystemExit("Usage: python3 mac.py install | update | key | status | local | forget | uninstall")
+        raise SystemExit("Usage: python3 mac.py install | update | key | status | local | forget | diagnose | uninstall")
 
 
 if __name__ == "__main__":

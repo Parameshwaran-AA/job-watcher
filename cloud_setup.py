@@ -1,4 +1,5 @@
 """Install the private collector from macOS with dedicated fine-grained tokens."""
+from datetime import datetime
 import getpass
 import json
 import os
@@ -292,6 +293,64 @@ def setup(command="install"):
     print("Delete the setup token only at https://github.com/settings/personal-access-tokens")
 
 
+def workflow_status(reader, cfg):
+    """Inspect the private collector without returning log contents or identifiers."""
+    try:
+        wf = BASE+"/actions/workflows/collect.yml"
+        info = json.loads(gh(reader, "api", wf))
+        if info.get("state") != "active":
+            return "Workflow disabled. Check Private runs."
+        rows = json.loads(gh(reader, "api", wf+"/runs?branch=main&per_page=5"))["workflow_runs"]
+        if not rows:
+            return "No runs on main. Check the schedule in Private runs."
+        latest = rows[0]
+        if latest["head_sha"] != cfg["commit"]:
+            return "Collector version differs from the version approved on this Mac."
+        result = latest.get("conclusion") or latest.get("status")
+        allowed = {"success","failure","cancelled","skipped","in_progress","waiting","queued",
+                   "action_required","timed_out","pending","requested","startup_failure","stale"}
+        if result not in allowed:
+            return "Check the latest result in Private runs."
+        when = datetime.fromisoformat(latest["created_at"]).astimezone().strftime("%a %I:%M %p %Z")
+        event = "Scheduled" if latest.get("event")=="schedule" else "Manual"
+        return f"{event} run {when} · {result.replace('_',' ')}"
+    except Exception:
+        return "Workflow status unavailable. Open Private runs."
+
+
+def diagnose():
+    cfg = read_json(mac.DATA/"cloud.json", {})
+    print("Next scheduled run",time.ctime(mac.schedule(time.time())[1]))
+    try:
+        reader = reader_for(cfg)
+        verify_reader(reader,cfg)
+    except Exception:
+        print("Cannot read private Actions. Check network, gh, Keychain and the read-only sync token.")
+        return
+    print("Private Actions readable.",workflow_status(reader,cfg))
+    try:
+        listing = json.loads(gh(reader,"api",BASE+"/actions/artifacts?per_page=100"))
+        valid = [x for x in listing["artifacts"] if not x["expired"] and x["name"]=="jobwatch-snapshot"
+                 and x["workflow_run"]["head_branch"]=="main"
+                 and x["workflow_run"]["head_sha"]==cfg["commit"]
+                 and x["workflow_run"]["head_repository_id"]==cfg["identity"]]
+        state = read_json(mac.DATA/"sync.json",{})
+        print("Last successful Mac sync",time.ctime(state["checked"]) if state.get("checked") else "none")
+        if not valid:
+            print("No current snapshot for this version. Check Private runs for upload failures or skipped jobs.")
+            return
+        newest = max(valid,key=lambda x:x["id"])
+        print("Newest approved upload",datetime.fromisoformat(newest["created_at"]).astimezone())
+        if newest["id"]!=state.get("artifact"):
+            print("Newer upload awaiting Mac sync. Keep the Mac awake for one sync interval.")
+        elif mac.cloud_health(state,time.time())["late"]:
+            print("Mac has the newest upload. A scheduled cloud result is overdue. Check Private runs.")
+        else:
+            print("Mac has the newest upload. No overdue scheduled upload detected.")
+    except Exception:
+        print("Could not compare uploads. Check Private runs.")
+
+
 def sync():
     cfg = read_json(mac.DATA/"cloud.json", {})
     reader = reader_for(cfg)
@@ -300,9 +359,11 @@ def sync():
     status = {}
     data = download(reader, REPO, cfg["identity"], commit=cfg["commit"],
                     previous=prior.get("artifact"), status=status)
+    stamp = prior.get("snapshot",0) if data is None else data.get("discovery.json",{}).get("generated",0)
+    run = workflow_status(reader,cfg) if stamp < mac.schedule(time.time())[0] else ""
     with mac.LOCK:
         if any(s["busy"] for s in mac.STATES.values()):
-            return
+            return False
         if data is None:
             status = {**prior, **status}
         else:
@@ -313,7 +374,7 @@ def sync():
             for name in changed:
                 scope = "jobs" if name == "discovery.json" else "leads"
                 mac.STATES[scope].update(label="Cloud sync", message="Updated.", finished=int(time.time()))
-        status.update(checked=int(time.time()), error=False)
+        status.update(checked=int(time.time()), error=False, run=run)
         save(path, status)
 
 

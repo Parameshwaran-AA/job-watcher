@@ -13,7 +13,7 @@ Four times a day (or hourly, your choice) it asks a list of companies "what's
 open right now?", throws away everything that isn't your kind of role, scores
 what's left against your résumé, remembers what it has already seen, puts the
 matches on a web page, and messages your phone about the handful of companies
-you actually care about. It never applies to anything. Every Apply button opens
+you actually care about. The original watchlist never submits applications. Every Apply button opens
 the company's own page and you do the applying.
 
 ---
@@ -540,9 +540,8 @@ worth stopping for — you're seeing the posting within an hour of it going up,
 before the 400 applications arrive.
 
 **Applying.** Click Apply, land on the company's own page, write something real.
-This is the part no tool should do for you. Volume is not the game any more —
-recruiters have adapted to mass applications and a generic submission now hurts
-you. Twenty thoughtful applications beat two hundred automated ones.
+Check the requirements and keep a record after submission. For optional unattended
+applications on approved Lever forms, see the separate [Mac instructions](AUTO_APPLY.md).
 
 **Weekly.** Run `stats` and adjust the cutoffs. Run `rejects --grep` on anything
 you found elsewhere. Add companies as you discover them.

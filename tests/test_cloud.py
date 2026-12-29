@@ -30,6 +30,65 @@ class Cloud(unittest.TestCase):
         self.meta = dict(full_name=self.repo, private=True, visibility="private", fork=False,
                          default_branch="main", id=42, owner=dict(type="User", login=setup.OWNER))
 
+    def test_cloud_grace_and_timezones(self):
+        stamp=runner.discovery.stamp
+        self.assertEqual(mac.schedule(stamp("2026-12-29T16:30Z")),
+                         (stamp("2026-12-29T01:23Z"),stamp("2026-12-29T19:23Z")))
+        self.assertEqual(mac.schedule(stamp("2026-12-29T17:08Z"))[0], stamp("2026-12-29T16:23Z"))
+        self.assertEqual(mac.schedule(stamp("2026-07-18T16:00Z"))[1], stamp("2026-07-20T15:23Z"))
+        self.assertFalse(mac.cloud_health({"snapshot":stamp("2026-12-29T01:24Z")},
+                                          stamp("2026-12-29T15:00Z"))["late"])
+
+    def test_free_fallback(self):
+        stamp=runner.discovery.stamp
+        now=stamp("2026-12-29T21:40Z")
+        save=runner.discovery.save
+        save(self.folder/"cloud.json", self.cfg)
+        save(self.folder/"sync.json", dict(snapshot=now-72000,checked=now))
+        save(self.folder/"discovery.json", dict(generated=now-72000))
+        states = {k:dict(busy=False, finished=0) for k in ("jobs", "leads")}
+        with patch.multiple(mac, DATA=self.folder, STATES=states), patch("time.time", return_value=now), \
+                patch("threading.Thread") as worker:
+            self.assertFalse(mac.fallback_due(stamp("2026-12-29T16:59Z")))
+            self.assertFalse(mac.fallback_due(stamp("2027-01-02T21:30Z")))
+            self.assertEqual(mac.start_sweep("leads")[0],204)
+            self.assertTrue(mac.snapshot()["sync"]["late"])
+            self.assertEqual(mac.start_sweep("jobs")[0],202)
+            self.assertEqual(worker.call_count,1)
+            self.assertEqual(worker.call_args.kwargs["args"][0],"jobs")
+            save(self.folder/"discovery.json",dict(generated=now))
+            self.assertFalse(mac.fallback_due(now))
+            save(self.folder/"sync.json",dict(snapshot=now,checked=now))
+            self.assertFalse(mac.snapshot()["sync"]["late"])
+
+    def test_private_run_summary(self):
+        sample=dict(head_sha=self.cfg["commit"],created_at="2026-12-29T16:23:00Z",
+                    event="schedule",conclusion="failure")
+        def status(row):
+            with patch.object(setup,"gh",side_effect=['{"state":"active"}',json.dumps({"workflow_runs":[row]})]):
+                return setup.workflow_status(self.client,self.cfg)
+        self.assertIn("failure",status(sample))
+        self.assertIn("differs",status(dict(sample,head_sha="x")))
+        with patch.object(setup,"gh",return_value='{"state":"disabled_manually"}'):
+            self.assertIn("disabled",setup.workflow_status(self.client,self.cfg))
+
+    def test_readonly_diagnosis(self):
+        now=runner.discovery.stamp("2026-12-29T21:40Z")
+        runner.discovery.save(self.folder/"cloud.json",self.cfg)
+        runner.discovery.save(self.folder/"sync.json",dict(checked=now,snapshot=now-72000,artifact=1))
+        item=dict(id=1,name=runner.NAME,expired=False,created_at="2026-12-29T01:26:00Z",
+                  workflow_run=dict(head_branch="main",head_sha=self.cfg["commit"],head_repository_id=42))
+        with patch.object(mac,"DATA",self.folder), patch("time.time",return_value=now), \
+                patch.object(setup,"reader_for",return_value=self.client),patch.object(setup,"verify_reader"), \
+                patch.object(setup,"workflow_status",return_value="Scheduled run"), \
+                patch.object(setup,"gh",return_value=json.dumps({"artifacts":[item]})) as api, \
+                redirect_stdout(io.StringIO()) as out:
+            setup.diagnose()
+            self.assertIn("overdue",out.getvalue())
+            self.assertNotIn(self.sync_key,out.getvalue())
+            self.assertEqual(api.call_count,1)
+            self.assertNotIn("--method",api.call_args.args)
+
     def test_bundle(self):
         setup.stage(self.folder)
         self.assertNotIn("profile", (self.folder/"config.toml").read_text())

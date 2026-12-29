@@ -518,6 +518,18 @@ dialog .direct a{font-size:13px}
   <p id="leadCount"></p>
   <div id="links"></div>
 </section>
+<section class="leads" id="autoPanel" hidden aria-labelledby="autoTitle">
+  <div class="flowHead">
+    <h2 id="autoTitle">Auto-apply</h2>
+    <span id="autoState" role="status" class="smalltext"></span>
+    <button class="action" type="button" id="autoPause" hidden>Pause applications</button>
+  </div>
+  <details><summary>Activity and manual review</summary>
+    <p>Only approved Lever forms, weekdays from 8 am to 8 pm Pacific. Separate from dashboard filters.
+       Check uncertain attempts with the employer before trying again. Pause cannot recall a request already sent.</p>
+    <div id="autoLog"></div>
+  </details>
+</section>
 <section id="priority" hidden>
   <div class="view">
     <h2>Apply first</h2>
@@ -718,7 +730,7 @@ dialog .direct a{font-size:13px}
   </section>
   <details id="metrics"><summary>Results by source</summary>
     <p>Replies or later per application · last 30 days</p><p id="recentRates" class="smalltext"></p>
-    <p class="smalltext">With at least five applications from a source, its reply rate breaks ties in Apply first. Your records stay in this browser.</p>
+    <p class="smalltext">With at least five applications from a source, its reply rate breaks ties in Apply first. Your notes stay in this browser. Optional auto-apply also keeps a Mac journal.</p>
     <p>All-time counts, including outreach before applying</p><div id="funnel"></div></details>
   <div id="trackerList"></div>
   <p class="smalltext">Saved in this browser for this address. Export a private backup before clearing browser data.</p>
@@ -831,6 +843,7 @@ function persist(rows){
   try{localStorage.setItem(STORE,JSON.stringify(rows));loadRecords(rows);}
   catch{alert("Could not save. Check available browser storage or private browsing mode.");return false;}
   trackerCounts();
+  syncApplications();
   if($("tracker").open)renderTracker();
   rerender();
   return true;
@@ -1892,7 +1905,62 @@ if(leadPage){
   if(!localMode)document.querySelector(".searchRow").hidden=true;
 }
 for(const link of document.querySelectorAll("#directoryLinks a")){link.target="_blank";link.rel="noreferrer";}
+let applicationSync=0;
+async function syncApplications(pause=false){
+  if(!localMode)return;
+  const version=++applicationSync;
+  try{
+    let state=await postLocal("applications",pause?{pause:true}:{});
+    if(!state.installed)return;
+    // Only canonical public Lever keys cross the browser boundary. No notes or contacts.
+    const ids=new Set(), records=readTracker();
+    for(const [id,row] of Object.entries(records)){
+      if(["saved","referral"].includes(row.stage)&&!row.submittedAt&&!row.history?.includes("applied"))continue;
+      if(/^lever:[a-z0-9_-]{1,70}:[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id))ids.add(id);
+      for(const url of [row.url,row.relatedJob]){
+        const m=String(url||"").match(/^https:\/\/jobs\.lever\.co\/([a-z0-9_-]{1,70})\/([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})(?:\/apply)?\/?(?:[?#].*)?$/i);
+        if(m)ids.add("lever:"+m[1]+":"+m[2].toLowerCase());
+      }
+    }
+    const keys=[...ids];
+    for(let i=0;i<keys.length;i+=200)await postLocal("applications",{tracked:keys.slice(i,i+200)});
+    state=await postLocal("applications",{tracked:[]});
+    if(version!==applicationSync)return;
+    $("autoPanel").hidden=!homePage;
+    $("autoState").textContent=(state.enabled?"Enabled":"Paused")+" · "+state.used+"/5 attempts today · "+
+      (state.window?"Inside weekday window":"Outside weekday window")+
+      (state.last?" · Last check "+new Date(state.last*1000).toLocaleString():" · No check yet");
+    $("autoPause").hidden=!state.enabled;
+    const log=$("autoLog");
+    log.replaceChildren();
+    let changed=false;
+    const updates=readTracker();
+    loadRecords(updates);
+    for(const row of state.rows){
+      const id=recordFor(row)||row.id,prior=updates[id];
+      if(row.status==="confirmed"&&(!prior||(["saved","referral"].includes(prior.stage)&&!prior.submittedAt&&!prior.history?.includes("applied")))){
+        updates[id]={id,company:row.company,title:row.title,url:row.url,location:row.location,
+          origin:"Lever · Auto-apply",source:"lever",...prior,
+          stage:"applied",date:row.day,stageDate:row.day,submittedAt:row.stamp,
+          history:[...new Set([...(prior?.history||[]),prior?.stage,"applied"].filter(Boolean))],
+          next:prior?.next||plusWeekdays(row.day)};
+        changed=true;
+      }
+      const line=document.createElement("p"), link=document.createElement("a");
+      link.href=row.url;link.textContent=row.company+" · "+row.title;
+      link.target="_blank";link.rel="noreferrer";
+      line.append(row.day+" · "+row.status+" · ",link," · "+row.reason);
+      log.append(line);
+    }
+    if(!state.rows.length)log.textContent="No attempts or reviews yet. Use preview in Terminal to check your rules.";
+    if(changed)persist(updates);
+  }catch{
+    $("autoState").textContent="Could not sync. Check status or pause in Terminal.";
+  }
+}
+$("autoPause").onclick=()=>syncApplications(true);
 initTracker();initWorkflow();
+if(localMode){syncApplications();setInterval(()=>syncApplications(),60000);}
 if(localMode){
   $("runSweep").hidden=$("sweepStatus").hidden=false;
   updateCost();checkSweep();

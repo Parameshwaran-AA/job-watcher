@@ -18,3 +18,8 @@ job-watch-tracker*.csv
 /snapshot.json
 /state/
 /ready
+
+# Optional on-device applications
+applications/
+rules.toml
+journal.sqlite*
