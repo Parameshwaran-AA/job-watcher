@@ -1,0 +1,491 @@
+{
+ "companies": {
+  "affirm": {
+   "approvals": 40,
+   "matched": [
+    "AFFIRM INC"
+   ],
+   "years": [
+    "2023"
+   ]
+  },
+  "airbnb": {
+   "approvals": 71,
+   "matched": [
+    "AIRBNB INC"
+   ],
+   "years": [
+    "2023"
+   ]
+  },
+  "airtable": {
+   "approvals": 0,
+   "matched": [],
+   "years": []
+  },
+  "anthropic": {
+   "approvals": 1,
+   "matched": [
+    "ANTHROPIC PBC D B A ANTHROPIC INC"
+   ],
+   "years": [
+    "2023"
+   ]
+  },
+  "asana": {
+   "approvals": 32,
+   "matched": [
+    "ASANA INC"
+   ],
+   "years": [
+    "2023"
+   ]
+  },
+  "baseten": {
+   "approvals": 1,
+   "matched": [
+    "BASETEN LABS INC"
+   ],
+   "years": [
+    "2023"
+   ]
+  },
+  "benchling": {
+   "approvals": 7,
+   "matched": [
+    "BENCHLING INC"
+   ],
+   "years": [
+    "2023"
+   ]
+  },
+  "block": {
+   "approvals": 125,
+   "matched": [
+    "BLOCK INC",
+    "TECHNOLOGY SQUARE INC"
+   ],
+   "years": [
+    "2023"
+   ]
+  },
+  "brex": {
+   "approvals": 17,
+   "matched": [
+    "BREX INC"
+   ],
+   "years": [
+    "2023"
+   ]
+  },
+  "chime": {
+   "approvals": 20,
+   "matched": [
+    "CHIME FINANCIAL INC"
+   ],
+   "years": [
+    "2023"
+   ]
+  },
+  "clickhouse": {
+   "approvals": 2,
+   "matched": [
+    "CLICKHOUSE INC"
+   ],
+   "years": [
+    "2023"
+   ]
+  },
+  "cloudflare": {
+   "approvals": 30,
+   "matched": [
+    "CLOUDFLARE INC"
+   ],
+   "years": [
+    "2023"
+   ]
+  },
+  "cohere": {
+   "approvals": 5,
+   "matched": [
+    "COHERE TECHNOLOGIES INC",
+    "COHERE US INC"
+   ],
+   "years": [
+    "2023"
+   ]
+  },
+  "coinbase": {
+   "approvals": 44,
+   "matched": [
+    "COINBASE INC"
+   ],
+   "years": [
+    "2023"
+   ]
+  },
+  "confluent": {
+   "approvals": 45,
+   "matched": [
+    "CONFLUENT INC"
+   ],
+   "years": [
+    "2023"
+   ]
+  },
+  "databricks": {
+   "approvals": 78,
+   "matched": [
+    "DATABRICKS INC"
+   ],
+   "years": [
+    "2023"
+   ]
+  },
+  "datadog": {
+   "approvals": 14,
+   "matched": [
+    "DATADOG INC"
+   ],
+   "years": [
+    "2023"
+   ]
+  },
+  "deel": {
+   "approvals": 2,
+   "matched": [
+    "DEEL INC"
+   ],
+   "years": [
+    "2023"
+   ]
+  },
+  "doordashusa": {
+   "approvals": 147,
+   "matched": [
+    "DOORDASH INC"
+   ],
+   "years": [
+    "2023"
+   ]
+  },
+  "dropbox": {
+   "approvals": 33,
+   "matched": [
+    "DROPBOX INC"
+   ],
+   "years": [
+    "2023"
+   ]
+  },
+  "duolingo": {
+   "approvals": 5,
+   "matched": [
+    "DUOLINGO INC"
+   ],
+   "years": [
+    "2023"
+   ]
+  },
+  "figma": {
+   "approvals": 10,
+   "matched": [
+    "FIGMA INC"
+   ],
+   "years": [
+    "2023"
+   ]
+  },
+  "fivetran": {
+   "approvals": 4,
+   "matched": [
+    "FIVETRAN INC"
+   ],
+   "years": [
+    "2023"
+   ]
+  },
+  "flexe": {
+   "approvals": 3,
+   "matched": [
+    "FLEXE INC"
+   ],
+   "years": [
+    "2023"
+   ]
+  },
+  "flexport": {
+   "approvals": 39,
+   "matched": [
+    "FLEXPORT INC"
+   ],
+   "years": [
+    "2023"
+   ]
+  },
+  "gitlab": {
+   "approvals": 0,
+   "matched": [],
+   "years": []
+  },
+  "grafanalabs": {
+   "approvals": 0,
+   "matched": [],
+   "years": []
+  },
+  "instacart": {
+   "approvals": 0,
+   "matched": [],
+   "years": []
+  },
+  "linear": {
+   "approvals": 1,
+   "matched": [
+    "LINEAR LABS INC"
+   ],
+   "years": [
+    "2023"
+   ]
+  },
+  "lucidmotors": {
+   "approvals": 123,
+   "matched": [
+    "LUCID GROUP USA INC",
+    "LUCID HOLDINGS INC",
+    "LUCID SOFTWARE INC",
+    "LUCID TECHNOLOGIES INC"
+   ],
+   "years": [
+    "2023"
+   ]
+  },
+  "lyft": {
+   "approvals": 99,
+   "matched": [
+    "LYFT INC"
+   ],
+   "years": [
+    "2023"
+   ]
+  },
+  "modal": {
+   "approvals": 0,
+   "matched": [],
+   "years": []
+  },
+  "mongodb": {
+   "approvals": 30,
+   "matched": [
+    "MONGODB INC"
+   ],
+   "years": [
+    "2023"
+   ]
+  },
+  "motional": {
+   "approvals": 29,
+   "matched": [
+    "MOTIONAL AD INC"
+   ],
+   "years": [
+    "2023"
+   ]
+  },
+  "mux": {
+   "approvals": 0,
+   "matched": [],
+   "years": []
+  },
+  "netlify": {
+   "approvals": 0,
+   "matched": [],
+   "years": []
+  },
+  "notion": {
+   "approvals": 8,
+   "matched": [
+    "NOTION LABS INC"
+   ],
+   "years": [
+    "2023"
+   ]
+  },
+  "nuro": {
+   "approvals": 15,
+   "matched": [
+    "NURO INC"
+   ],
+   "years": [
+    "2023"
+   ]
+  },
+  "openai": {
+   "approvals": 0,
+   "matched": [],
+   "years": []
+  },
+  "pinterest": {
+   "approvals": 53,
+   "matched": [
+    "PINTEREST INC"
+   ],
+   "years": [
+    "2023"
+   ]
+  },
+  "plaid": {
+   "approvals": 9,
+   "matched": [
+    "PLAID INC"
+   ],
+   "years": [
+    "2023"
+   ]
+  },
+  "posthog": {
+   "approvals": 0,
+   "matched": [],
+   "years": []
+  },
+  "project44": {
+   "approvals": 3,
+   "matched": [
+    "PROJECT44 LLC"
+   ],
+   "years": [
+    "2023"
+   ]
+  },
+  "ramp": {
+   "approvals": 0,
+   "matched": [],
+   "years": []
+  },
+  "reddit": {
+   "approvals": 40,
+   "matched": [
+    "REDDIT INC"
+   ],
+   "years": [
+    "2023"
+   ]
+  },
+  "robinhood": {
+   "approvals": 37,
+   "matched": [
+    "ROBINHOOD MARKETS INC"
+   ],
+   "years": [
+    "2023"
+   ]
+  },
+  "roblox": {
+   "approvals": 48,
+   "matched": [
+    "ROBLOX CORPORATION"
+   ],
+   "years": [
+    "2023"
+   ]
+  },
+  "samsara": {
+   "approvals": 20,
+   "matched": [
+    "SAMSARA INC"
+   ],
+   "years": [
+    "2023"
+   ]
+  },
+  "scaleai": {
+   "approvals": 3,
+   "matched": [
+    "SCALE AI INC"
+   ],
+   "years": [
+    "2023"
+   ]
+  },
+  "sentry": {
+   "approvals": 1,
+   "matched": [
+    "SENTRY WELLHEAD SYSTEMS LLC"
+   ],
+   "years": [
+    "2023"
+   ]
+  },
+  "snowflake": {
+   "approvals": 110,
+   "matched": [
+    "SNOWFLAKE INC"
+   ],
+   "years": [
+    "2023"
+   ]
+  },
+  "spotify": {
+   "approvals": 38,
+   "matched": [
+    "SPOTIFY USA INC"
+   ],
+   "years": [
+    "2023"
+   ]
+  },
+  "stripe": {
+   "approvals": 64,
+   "matched": [
+    "STRIPE INC"
+   ],
+   "years": [
+    "2023"
+   ]
+  },
+  "supabase": {
+   "approvals": 0,
+   "matched": [],
+   "years": []
+  },
+  "twilio": {
+   "approvals": 65,
+   "matched": [
+    "TWILIO INC"
+   ],
+   "years": [
+    "2023"
+   ]
+  },
+  "vanta": {
+   "approvals": 2,
+   "matched": [
+    "VANTA INC"
+   ],
+   "years": [
+    "2023"
+   ]
+  },
+  "vercel": {
+   "approvals": 1,
+   "matched": [
+    "VERCEL INC"
+   ],
+   "years": [
+    "2023"
+   ]
+  },
+  "waymo": {
+   "approvals": 87,
+   "matched": [
+    "WAYMO LLC"
+   ],
+   "years": [
+    "2023"
+   ]
+  }
+ },
+ "fiscal_years": [
+  "2023"
+ ],
+ "source": "USCIS H-1B Employer Data Hub"
+}
